@@ -878,7 +878,7 @@ function makePDF(t,list,withBg,calib){
     c.translate(L.left*s,L.top*s);
     if(L.rot===90){c.translate(t.h*s,0);c.rotate(Math.PI/2)}else if(L.rot===270){c.translate(0,t.w*s);c.rotate(-Math.PI/2)}
     drawCheque(c,t,v,s,withBg,calib);
-    doc.addImage(cv.toDataURL('image/png'),'PNG',0,0,L.pw,L.ph,undefined,'FAST');
+    doc.addImage(cv.toDataURL('image/jpeg',0.95),'JPEG',0,0,L.pw,L.ph);
   });
   return doc.output('blob');
 }
