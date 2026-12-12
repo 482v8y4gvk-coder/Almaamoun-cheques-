@@ -373,7 +373,7 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
       <label class="f">النموذج (اتركه فارغاً للافتراضي)<input id="s_model" class="ltr"></label>
     </div>
     <label class="f">مفتاح API<input id="s_key" type="password" class="ltr" autocomplete="off"></label>
-    <div class="hint">Gemini: من aistudio.google.com ← Get API key. المفتاح يُحفظ على هذا الجهاز فقط — حطه على كل جهاز بتستلم منه شيكات.</div>
+    <div class="hint">Gemini: من aistudio.google.com/apikey (المفتاح بيبلّش بـ AQ. أو AIza — الاثنين بيشتغلوا). المفتاح يُحفظ على هذا الجهاز فقط — حطه على كل جهاز بتستلم منه شيكات.</div>
   </div>
   <button class="btn" onclick="saveSettings()" style="margin-bottom:10px">💾 حفظ الإعدادات</button>
   <div class="card">
@@ -713,7 +713,7 @@ async function aiRead(b64){
   const prov=localStorage.getItem('ai_prov')||'gemini',key=localStorage.getItem('ai_key'),mdl=localStorage.getItem('ai_model');
   if(!key)throw new Error('ضع مفتاح الذكاء الاصطناعي في الإعدادات ⚙️');
   if(prov==='gemini'){
-    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl||'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'application/json'},
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl||'gemini-2.5-flash'}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
       body:JSON.stringify({contents:[{parts:[{text:OCR_PROMPT},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})});
     const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
     return parseJSON((j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join(''));

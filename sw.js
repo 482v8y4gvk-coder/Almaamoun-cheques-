@@ -1,5 +1,5 @@
 // Service worker: يخلّي البرنامج يفتح بدون نت، ويجيب آخر نسخة من GitHub لما يكون في نت
-const CACHE = 'cheques-v4';
+const CACHE = 'cheques-v5';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
