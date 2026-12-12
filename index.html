@@ -884,7 +884,7 @@ function makePDF(t,list,withBg,calib){
 }
 function sharePDF(blob,name){
   const file=new File([blob],name,{type:'application/pdf'});
-  if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:name}).catch(()=>{});
+  if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file]}).catch(()=>{});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
 }
 async function pdfOut(t,list,withBg,calib){
