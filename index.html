@@ -279,6 +279,11 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
         <div class="hint" style="margin:8px 0 10px">«تجربة على ورقة»: تطبع صورة الشيك مع البيانات. «معايرة»: تطبع إطار الشيك وأماكن الحقول على ورقة عادية — حطها فوق شيك حقيقي قدام الضوء وشوف إذا في إزاحة.</div>
         <details class="card" id="printerBox">
           <summary>⚙️ إعدادات الطابعة / ساحبة الأظرف</summary>
+          <label class="f">طريقة الطباعة
+            <select id="pr_out" onchange="savePrinter()">
+              <option value="pdf">ملف PDF — أفتحه ببرنامج الطباعة</option>
+              <option value="print">طباعة مباشرة من المتصفح</option>
+            </select></label>
           <div class="grid2">
             <label class="f">مقاس الورق المُرسل للطابعة
               <select id="pr_paper" onchange="savePrinter()">
@@ -304,7 +309,7 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
             <label class="f">إزاحة أفقية (مم) ← +<input id="pr_offX" type="number" step="0.5" oninput="savePrinter()"></label>
             <label class="f">إزاحة عمودية (مم) ↓ +<input id="pr_offY" type="number" step="0.5" oninput="savePrinter()"></label>
           </div>
-          <div class="hint">هذه الإعدادات للجهاز والطابعة وتنطبق على كل البنوك. لتصحيح بنك معيّن استخدم الإزاحة داخل «تعديل الشكل».<br>
+          <div class="hint">مع PDF: افتح الملف ببرنامج الطباعة واختار نفس مقاس الورق، والطباعة بالمقاس الفعلي (100٪ / Actual size) بدون «ملاءمة للصفحة».<br>هذه الإعدادات للجهاز والطابعة وتنطبق على كل البنوك. لتصحيح بنك معيّن استخدم الإزاحة داخل «تعديل الشكل».<br>
           البداية المقترحة لساحبة الأظرف: «نفس مقاس الشيك» + «بالطول». اطبع معايرة، وإذا طلع الإطار مقلوب جرّب الاتجاه الثاني.</div>
         </details>
       </div>
@@ -713,10 +718,19 @@ async function aiRead(b64){
   const prov=localStorage.getItem('ai_prov')||'gemini',key=localStorage.getItem('ai_key'),mdl=localStorage.getItem('ai_model');
   if(!key)throw new Error('ضع مفتاح الذكاء الاصطناعي في الإعدادات ⚙️');
   if(prov==='gemini'){
-    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl||'gemini-2.5-flash'}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-      body:JSON.stringify({contents:[{parts:[{text:OCR_PROMPT},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})});
-    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
-    return parseJSON((j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join(''));
+    // نجرب النماذج بالترتيب ونحفظ اللي اشتغل
+    const tries=[...new Set([mdl,localStorage.getItem('ai_ok_model'),'gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.7-flash','gemini-2.5-flash'].filter(Boolean))];
+    let lastErr='';
+    for(const m of tries){
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+        body:JSON.stringify({contents:[{parts:[{text:OCR_PROMPT},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok){localStorage.setItem('ai_ok_model',m);return parseJSON((j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join(''))}
+      lastErr=j.error?.message||('HTTP '+r.status);
+      if(r.status===401||(r.status===400&&/api key|API_KEY/i.test(lastErr)))throw new Error('مفتاح Gemini غير صحيح — انسخه من جديد');
+      if(r.status===429)throw new Error('وصلت حد الاستخدام المجاني — جرّب بعد دقيقة');
+    }
+    throw new Error('Gemini: '+lastErr.slice(0,120));
   }
   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
     body:JSON.stringify({model:mdl||'claude-sonnet-5-5',max_tokens:1024,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:OCR_PROMPT}]}]})});
@@ -785,11 +799,11 @@ function chequeHTML(t,vals,unit,showBg,editable,calib){
 
 /* ================= الطابعة وساحبة الأظرف ================= */
 const PAPERS={DL:[110,220],No10:[105,241],C6:[114,162],C5:[162,229],A5:[148,210],A4:[210,297]};
-const getPrinter=()=>Object.assign({paper:'cheque',rot:'90',align:'center',pw:110,ph:220,offX:0,offY:0},JSON.parse(localStorage.getItem('printer')||'{}'));
-function loadPrinterUI(){const p=getPrinter();['paper','rot','align','pw','ph','offX','offY'].forEach(k=>setv('pr_'+k,p[k]));printerVis()}
+const getPrinter=()=>Object.assign({out:'pdf',paper:'cheque',rot:'90',align:'center',pw:110,ph:220,offX:0,offY:0},JSON.parse(localStorage.getItem('printer')||'{}'));
+function loadPrinterUI(){const p=getPrinter();['out','paper','rot','align','pw','ph','offX','offY'].forEach(k=>setv('pr_'+k,p[k]));printerVis()}
 function printerVis(){const p=val('pr_paper');$('#pr_cw').style.display=$('#pr_ch').style.display=p==='custom'?'':'none';$('#pr_al').style.display=p==='cheque'?'none':''}
 function savePrinter(){
-  const p={};['paper','rot','align'].forEach(k=>p[k]=val('pr_'+k));['pw','ph','offX','offY'].forEach(k=>p[k]=+val('pr_'+k)||0);
+  const p={};['out','paper','rot','align'].forEach(k=>p[k]=val('pr_'+k));['pw','ph','offX','offY'].forEach(k=>p[k]=+val('pr_'+k)||0);
   localStorage.setItem('printer',JSON.stringify(p));printerVis();
 }
 function layout(t){
@@ -800,15 +814,85 @@ function layout(t){
     left=pr.align==='center'?(pw-bw)/2:pr.align==='right'?pw-bw:0}
   left+=(+pr.offX||0)+(+t.offX||0);const top=(+pr.offY||0)+(+t.offY||0);
   const tf=rot===90?`translateX(${t.h}mm) rotate(90deg)`:rot===270?`translateY(${t.w}mm) rotate(-90deg)`:'none';
-  return{pw,ph,left,top,bw,bh,tf};
+  return{pw,ph,left,top,bw,bh,tf,rot};
 }
 function printPages(t,valsList,withBg,calib){
+  if(getPrinter().out!=='print')return pdfOut(t,valsList,withBg,calib);
   const L=layout(t);
   $('#pageStyle').textContent=`@page{size:${L.pw}mm ${L.ph}mm;margin:0}`;
   $('#printArea').innerHTML=valsList.map(v=>`<div class="pg" dir="ltr" style="width:${L.pw}mm;height:${L.ph}mm">
     <div style="position:absolute;left:${L.left}mm;top:${L.top}mm;width:${L.bw}mm;height:${L.bh}mm">
     <div dir="ltr" class="${calib?'calib':''}" style="width:${t.w}mm;height:${t.h}mm;transform-origin:0 0;transform:${L.tf}">${chequeHTML(t,v,'mm',withBg,false,calib)}</div></div></div>`).join('');
   setTimeout(()=>window.print(),150);
+}
+
+/* ================= PDF (يُرسم الشيك على canvas بدقة 300dpi) ================= */
+const imgCache={};
+function tplImg(t){if(!t.img)return null;let im=imgCache[t.id];if(!im||im.src!==t.img){im=new Image();im.src=t.img;imgCache[t.id]=im}return im}
+const ensureJsPDF=()=>window.jspdf?Promise.resolve():loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+const CFONT='Arial, "Geeza Pro", Tahoma, sans-serif';
+function wrapLines(c,text,maxW){
+  const out=[];for(const para of String(text).split('\n')){let line='';
+    for(const w of para.split(' ')){const tr=line?line+' '+w:w;if(line&&c.measureText(tr).width>maxW){out.push(line);line=w}else line=tr}
+    out.push(line)}return out;
+}
+function drawCheque(c,t,v,s,showBg,calib){
+  c.save();c.fillStyle='#000';c.strokeStyle='#000';
+  const im=showBg?tplImg(t):null;if(im&&im.complete&&im.naturalWidth)c.drawImage(im,0,0,t.w*s,t.h*s);
+  if(calib){c.lineWidth=.3*s;c.strokeRect(0,0,t.w*s,t.h*s);c.font=`${9*.3528*s}px ${CFONT}`;c.textAlign='center';c.textBaseline='top';c.direction='rtl';
+    c.fillText(`↑ أعلى الشيك — ${t.bank} — ${t.w}×${t.h} مم`,t.w*s/2,(t.h-7)*s)}
+  for(const k in FD){
+    const f=t.fields[k];if(!f||!f.on)continue;
+    if(k==='crossing'){
+      let ty=v.crossing;if(calib&&(!ty||ty==='none'))ty='يصرف للمستفيد الأول';if(!ty||ty==='none')continue;
+      const txt=ty==='lines'?'':ty==='custom'?(v.crossText||''):ty,w=f.w,h=f.ex||14,a=w*.55;
+      c.save();c.translate(f.x*s,f.y*s);c.lineWidth=.35*s;c.setLineDash([]);
+      c.beginPath();c.moveTo(0,h*s);c.lineTo(a*s,0);c.moveTo((w-a)*s,h*s);c.lineTo(w*s,0);c.stroke();
+      if(txt){c.save();c.translate(w*s/2,h*s/2);c.rotate(-Math.atan2(h,a));c.font=`${f.fs*.3528*s}px ${CFONT}`;c.textAlign='center';c.textBaseline='middle';c.direction='rtl';c.fillText(txt,0,0);c.restore()}
+      if(calib){c.lineWidth=.2*s;c.setLineDash([s,s]);c.strokeRect(0,0,w*s,h*s);c.setLineDash([])}
+      c.restore();continue;
+    }
+    let txt=v[k]||'';if(calib&&!txt)txt=FD[k].sample;if(!txt)continue;
+    const fp=f.fs*.3528*s;c.font=`${k==='amount'?'bold ':''}${fp}px ${CFONT}`;c.textBaseline='top';
+    const lh=k==='words'?(f.ex||7)*s:fp*1.25,ltr=k==='date'||k==='amount';c.direction=ltr?'ltr':'rtl';
+    const lines=wrapLines(c,txt,f.w*s);
+    lines.forEach((ln,i)=>{
+      const y=f.y*s+i*lh+(lh-fp)/2;
+      if(k==='amount'){c.textAlign='center';c.fillText(ln,(f.x+f.w/2)*s,y)}
+      else if(k==='date'){c.textAlign='left';if(f.ex){let x=f.x*s;for(const ch of ln){c.fillText(ch,x,y);x+=c.measureText(ch).width+f.ex*s}}else c.fillText(ln,f.x*s,y)}
+      else{c.textAlign='right';c.fillText(ln,(f.x+f.w)*s,y)}
+    });
+    if(calib){c.save();c.lineWidth=.2*s;c.setLineDash([s,s]);c.strokeStyle='#777';c.strokeRect(f.x*s,f.y*s,f.w*s,lines.length*lh);c.restore()}
+  }
+  c.restore();
+}
+function makePDF(t,list,withBg,calib){
+  const L=layout(t),s=11.811,{jsPDF}=window.jspdf,o=L.pw>L.ph?'landscape':'portrait';
+  const doc=new jsPDF({unit:'mm',format:[L.pw,L.ph],orientation:o,compress:true});
+  list.forEach((v,i)=>{
+    if(i)doc.addPage([L.pw,L.ph],o);
+    const cv=document.createElement('canvas');cv.width=Math.round(L.pw*s);cv.height=Math.round(L.ph*s);
+    const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
+    c.translate(L.left*s,L.top*s);
+    if(L.rot===90){c.translate(t.h*s,0);c.rotate(Math.PI/2)}else if(L.rot===270){c.translate(0,t.w*s);c.rotate(-Math.PI/2)}
+    drawCheque(c,t,v,s,withBg,calib);
+    doc.addImage(cv.toDataURL('image/png'),'PNG',0,0,L.pw,L.ph,undefined,'FAST');
+  });
+  return doc.output('blob');
+}
+function sharePDF(blob,name){
+  const file=new File([blob],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:name}).catch(()=>{});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+}
+async function pdfOut(t,list,withBg,calib){
+  const name=`${calib?'معايرة':withBg?'تجربة':'شيك'}-${t.bank}-${today()}.pdf`.replace(/[\\/:*?"<>|]/g,'');
+  if(window.jspdf){try{sharePDF(makePDF(t,list,withBg,calib),name)}catch(e){toast('خطأ بإنشاء PDF: '+e.message)}return}
+  toast('جارٍ تجهيز PDF…');
+  try{await ensureJsPDF()}catch(e){return toast('تعذّر تحميل أداة PDF — تأكد من الإنترنت')}
+  const blob=makePDF(t,list,withBg,calib);
+  // iOS بيحتاج ضغطة جديدة للمشاركة بعد التحميل
+  if(await modal('📄 الملف جاهز',`${list.length>1?list.length+' شيكات — ':''}اضغط «مشاركة» واختار برنامج الطباعة. اطبع بالمقاس الفعلي 100٪.`,'مشاركة'))sharePDF(blob,name);
 }
 
 /* ================= شاشة الطباعة ================= */
@@ -823,7 +907,7 @@ function renderPrint(){
   const has=S.templates.length>0;$('#noTpl').style.display=has?'none':'block';$('#pForm').style.display=has?'':'none';
   $('#p_tpl').style.display=$('#editTplBtn').style.display=has?'':'none';
   if(!val('p_date'))setv('p_date',today());
-  loadPrinterUI();renderPrintPreview();renderIssued();
+  loadPrinterUI();renderPrintPreview();renderIssued();if(getPrinter().out!=='print')ensureJsPDF().catch(()=>{});
 }
 function onTplChange(){localStorage.setItem('lastTpl',val('p_tpl'));renderPrintPreview()}
 function autoWords(){if(!wordsManual)setv('p_words',amountToWords(parseAmt(val('p_amount')),val('p_cur')))}
@@ -837,7 +921,7 @@ function singleVals(t){return valsFor(t,val('p_date'),parseAmt(val('p_amount')),
 function rowVals(t,r){return valsFor(t,r.date,r.amount,amountToWords(r.amount,val('p_cur')))}
 function renderPrintPreview(){
   const t=curTpl(),st=$('#p_stage');if(!t){st.innerHTML='';return}
-  const f=t.fields.name;$('#p_nameHint').textContent=f&&f.on?(tplName(t)?`✍️ سيُطبع الاسم: ${tplName(t)}`:'⚠️ هذا البنك يطبع الاسم — اكتب اسمك في الإعدادات'):'✍️ هذا البنك: توقيع فقط (بدون طباعة الاسم)';
+  tplImg(t);const f=t.fields.name;$('#p_nameHint').textContent=f&&f.on?(tplName(t)?`✍️ سيُطبع الاسم: ${tplName(t)}`:'⚠️ هذا البنك يطبع الاسم — اكتب اسمك في الإعدادات'):'✍️ هذا البنك: توقيع فقط (بدون طباعة الاسم)';
   const v=isSeries()&&seriesRows[seriesSel]?rowVals(t,seriesRows[seriesSel]):singleVals(t);
   const W=st.parentElement.clientWidth||340;st.innerHTML=chequeHTML(t,v,W/t.w,true,false);
 }
