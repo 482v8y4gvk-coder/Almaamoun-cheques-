@@ -993,12 +993,14 @@ function printCalib(){
 }
 function renderIssued(){
   const a=[...S.issued].sort((x,y)=>y.at.localeCompare(x.at)).slice(0,40);
-  $('#issuedList').innerHTML=a.length?a.map(r=>`<div><span>${esc(r.date)} · ${esc(r.bank)} · ${esc(r.payee||'—')}</span><span style="display:flex;gap:6px;align-items:center"><b dir="ltr">${fmtAmt(r.amount,r.currency)}</b><button class="btn sm ghost" style="padding:2px 7px" onclick="delIssued('${r.id}')">✕</button></span></div>`).join('')
+  $('#issuedList').innerHTML=a.length?a.map(r=>`<div><span>${esc(r.date)} · ${esc(r.bank)} · ${esc(r.payee||'—')}</span><span style="display:flex;gap:6px;align-items:center"><b dir="ltr">${fmtAmt(r.amount,r.currency)}</b><button class="btn sm ghost" style="padding:6px 12px;color:var(--red)" onclick="delIssued('${r.id}')">🗑️</button></span></div>`).join('')
     :'<div class="empty" style="display:block">لم تُطبع شيكات بعد</div>';
 }
 async function delIssued(id){
   if(!await modal('حذف من السجل','حذف هذا الشيك من سجل المطبوعات؟ (مثلاً إذا الطباعة فشلت)','حذف','red'))return;
-  await DB.del('issued',id);S.issued=S.issued.filter(r=>r.id!==id);renderIssued();fillLists();
+  const old=S.issued;S.issued=S.issued.filter(r=>r.id!==id);renderIssued();fillLists();
+  try{await DB.del('issued',id);toast('تم الحذف من السجل')}
+  catch(e){S.issued=old;renderIssued();fillLists();toast('ما انحذف: '+(e.code||e.message))}
 }
 
 /* --- محرر الشكل --- */
