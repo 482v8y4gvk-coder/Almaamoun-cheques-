@@ -386,6 +386,10 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
     </div>
     <div class="hint" style="margin-top:8px">حط نفس الإعداد على الآيفون والآيباد والكمبيوتر ليشوفوا نفس البيانات. المجموعات: chq_cheques و chq_templates و chq_issued.</div>
   </div>
+  <div class="card" id="acctCard" style="display:none">
+    <b>الحساب</b>
+    <div class="actions" style="align-items:center"><span id="acctEmail" class="ltr" style="flex:1"></span><button class="btn sm red" onclick="logout()">تسجيل خروج</button></div>
+  </div>
   <div class="card">
     <b>نسخ احتياطي</b>
     <div class="actions">
@@ -412,6 +416,17 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
   <div class="mBtns"><button class="btn" id="mOk">تأكيد</button><button class="btn ghost" id="mCancel">إلغاء</button></div>
 </div></div>
 <div id="toast"></div>
+<div id="login" style="display:none;position:fixed;inset:0;z-index:100;background:var(--pri);align-items:center;justify-content:center;padding:20px">
+  <div class="card" style="width:100%;max-width:380px;padding:22px">
+    <div style="text-align:center;font-size:40px">📑</div>
+    <h2 style="justify-content:center;margin-top:4px">إدارة الشيكات</h2>
+    <label class="f">الإيميل<input id="lg_email" type="email" class="ltr" autocomplete="username"></label>
+    <label class="f">كلمة السر<input id="lg_pass" type="password" class="ltr" autocomplete="current-password"></label>
+    <button class="btn" id="lg_go" style="width:100%">دخول</button>
+    <div id="lg_msg" style="color:var(--red);font-size:13px;text-align:center;margin-top:10px;min-height:18px"></div>
+    <div style="text-align:center"><button class="btn sm ghost" id="lg_reset">نسيت كلمة السر</button></div>
+  </div>
+</div>
 <div id="printArea"></div>
 
 <script>
@@ -479,6 +494,27 @@ function amountToWords(amount,code){
   return s+' لا غير';
 }
 
+/* ================= تسجيل الدخول ================= */
+const AUTH_ERR={'auth/invalid-credential':'الإيميل أو كلمة السر غلط','auth/wrong-password':'كلمة السر غلط','auth/user-not-found':'هذا الإيميل غير مسجّل',
+  'auth/invalid-email':'الإيميل غير صحيح','auth/too-many-requests':'محاولات كثيرة — استنى شوي وجرّب','auth/network-request-failed':'ما في اتصال بالإنترنت',
+  'auth/operation-not-allowed':'فعّل Email/Password من Firebase ← Authentication'};
+function loginScreen(){return new Promise(res=>{
+  const box=$('#login');box.style.display='flex';$('#lg_email').value=localStorage.getItem('lastEmail')||'';
+  const msg=t=>{$('#lg_msg').textContent=t};
+  $('#lg_go').onclick=async()=>{
+    const e=$('#lg_email').value.trim(),p=$('#lg_pass').value;if(!e||!p)return msg('اكتب الإيميل وكلمة السر');
+    $('#lg_go').disabled=true;msg('');
+    try{const c=await firebase.auth().signInWithEmailAndPassword(e,p);localStorage.setItem('lastEmail',e);box.style.display='none';res(c.user)}
+    catch(err){msg(AUTH_ERR[err.code]||err.message)}finally{$('#lg_go').disabled=false}
+  };
+  $('#lg_pass').onkeydown=ev=>{if(ev.key==='Enter')$('#lg_go').click()};
+  $('#lg_reset').onclick=async()=>{
+    const e=$('#lg_email').value.trim();if(!e)return msg('اكتب إيميلك أولاً');
+    try{await firebase.auth().sendPasswordResetEmail(e);msg('✅ بعتنالك رابط لتغيير كلمة السر على الإيميل')}catch(err){msg(AUTH_ERR[err.code]||err.message)}
+  };
+})}
+async function logout(){if(!await modal('تسجيل خروج','رح تحتاج الإيميل وكلمة السر لتدخل مرة تانية.','خروج','red'))return;await firebase.auth().signOut();location.reload()}
+
 /* ================= قاعدة البيانات ================= */
 const DB={mode:'local',fs:null,p:c=>'chq_'+c,
   async init(){
@@ -486,10 +522,16 @@ const DB={mode:'local',fs:null,p:c=>'chq_'+c,
     try{
       await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
       await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+      await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
       firebase.initializeApp(JSON.parse(raw));this.fs=firebase.firestore();
       try{await this.fs.enablePersistence({synchronizeTabs:true})}catch(e){}
       this.mode='fb';
-    }catch(e){console.error(e);toast('تعذّر الاتصال بـ Firebase — يعمل محلياً')}
+    }catch(e){console.error(e);toast('تعذّر الاتصال بـ Firebase — يعمل محلياً');return}
+    // تسجيل الدخول: يبقى مسجّلاً على الجهاز حتى تضغط «خروج»
+    const auth=firebase.auth();
+    let user=await new Promise(r=>{const un=auth.onAuthStateChanged(u=>{un();r(u)})});
+    if(!user)user=await loginScreen();
+    this.user=user;
   },
   async all(c){
     if(this.mode==='fb'){const s=await this.fs.collection(this.p(c)).get();return s.docs.map(d=>({...d.data(),id:d.id}))}
@@ -932,6 +974,7 @@ async function delTpl(){
 function renderSettings(){
   setv('s_prov',localStorage.getItem('ai_prov')||'gemini');setv('s_key',localStorage.getItem('ai_key')||'');
   setv('s_model',localStorage.getItem('ai_model')||'');setv('s_cur',defCur());setv('s_name',localStorage.getItem('myName')||'');
+  $('#acctCard').style.display=DB.user?'':'none';if(DB.user)$('#acctEmail').textContent=DB.user.email;
   const fb=localStorage.getItem('fbcfg');setv('s_fb',fb?JSON.stringify(JSON.parse(fb),null,1):'');
 }
 function saveSettings(){
