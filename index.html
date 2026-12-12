@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الشيكات">
+<meta name="theme-color" content="#0f3d3e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>إدارة الشيكات</title>
+<style id="pageStyle"></style>
+<style>
+:root{--pri:#0f3d3e;--pri2:#16595b;--acc:#e0a526;--bg:#f3f5f4;--card:#fff;--txt:#1d2526;--mut:#6b7778;--red:#c0392b;--grn:#1e8449;--org:#d35400;--bd:#dde3e2;--nav:190px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,"SF Arabic","Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
+header.top{position:sticky;top:0;z-index:30;background:var(--pri);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:8px}
+header.top h1{font-size:18px;margin:0;flex:1}
+#modeBadge{font-size:11px;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:20px}
+.icon-btn{background:none;border:0;color:#fff;font-size:22px;padding:2px 6px;cursor:pointer}
+main{padding:12px 12px calc(84px + env(safe-area-inset-bottom));max-width:900px;margin:auto}
+.view{display:none}.view.active{display:block}
+h2{font-size:17px;margin:16px 2px 8px;display:flex;align-items:center;gap:8px}
+h2 .cnt{background:var(--pri2);color:#fff;font-size:12px;border-radius:20px;padding:1px 9px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--pri)}.stat span{font-size:12px;color:var(--mut)}
+.stat.warn b{color:var(--org)}.stat.bad b{color:var(--red)}
+.alert{background:#fff5e0;border:1px solid #f0c674;border-radius:14px;padding:12px;margin-bottom:10px}
+.alert.red{background:#fdecea;border-color:#efa9a1}
+.chq .row1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chq .amt{font-weight:700;color:var(--pri);direction:ltr;white-space:nowrap}
+.meta{font-size:13px;color:var(--mut);margin-top:4px}.meta.ok{color:var(--grn)}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:#e8eeee;color:var(--pri);margin-inline-start:4px}
+.badge.tom{background:#fff0cc;color:#8a5a00}.badge.late{background:#fdecea;color:var(--red)}.badge.today{background:#ffe1cc;color:var(--org)}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.btn.sm{padding:7px 11px;font-size:13px}.btn.acc{background:var(--acc);color:#222}.btn.ghost{background:#e8eeee;color:var(--pri)}
+.btn.red{background:var(--red)}.btn.grn{background:var(--grn)}
+.btn:disabled{opacity:.5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}}
+label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:10px;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:16px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:#fff;color:var(--txt)}
+input[type=checkbox]{width:20px;height:20px;padding:0}
+textarea{resize:vertical}
+.ltr{direction:ltr;text-align:left}
+.capture{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.capture label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--pri);color:#fff;border-radius:14px;padding:18px 8px;font-size:15px;cursor:pointer}
+.capture label.alt{background:var(--pri2)}.capture label span{font-size:28px}
+.capture input{display:none}
+#ocrStatus{display:none;text-align:center;padding:12px;color:var(--pri);font-weight:600}
+#ocrStatus.on{display:block}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--pri);border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle;margin-inline-end:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#preview{max-width:100%;max-height:180px;border-radius:10px;display:none;margin:0 auto 10px}
+.words{background:#f7f9f8;border:1px dashed var(--bd);border-radius:10px;padding:8px;font-size:13px;color:var(--pri);margin:-4px 0 10px}
+.toolbar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.toolbar input,.toolbar select{flex:1;min-width:140px}
+.totals{font-size:13px;color:var(--mut);margin:0 2px 10px}
+.totals b{color:var(--pri);direction:ltr;display:inline-block}
+.empty{text-align:center;color:var(--mut);padding:20px 8px}
+details.card summary{cursor:pointer;font-weight:700;color:var(--pri)}
+details.card[open] summary{margin-bottom:10px}
+/* سلسلة الشيكات */
+#seriesBox{background:#f7f9f8;border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px}
+table.st{width:100%;border-collapse:collapse;font-size:13px}
+table.st th,table.st td{padding:4px;border-bottom:1px solid var(--bd);text-align:center}
+table.st input{padding:6px;font-size:14px;width:100%}
+table.st tr.cur{background:#eef6f6}
+table.st tr.done td:first-child::after{content:" ✓";color:var(--grn);font-weight:700}
+/* تنقل */
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;background:none;border:0;padding:8px 2px 6px;font-family:inherit;font-size:11px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;cursor:pointer}
+nav.tabs button i{font-style:normal;font-size:21px}
+nav.tabs button.on{color:var(--pri);font-weight:700}
+nav.tabs .dot{position:absolute;top:4px;right:calc(50% - 20px);background:var(--red);color:#fff;font-size:10px;min-width:17px;height:17px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 4px}
+#toast{position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.3s;z-index:60;pointer-events:none;max-width:90%;text-align:center}
+#toast.on{opacity:.95}
+/* آيباد بالعرض وكمبيوتر */
+@media(min-width:900px){
+  nav.tabs{top:0;bottom:0;right:0;left:auto;width:var(--nav);flex-direction:column;padding-top:70px;border-top:0;border-left:1px solid var(--bd)}
+  nav.tabs button{flex:0 0 auto;flex-direction:row;font-size:15px;padding:13px 18px;gap:10px;justify-content:flex-start}
+  nav.tabs button.on{background:#eef6f6}
+  nav.tabs .dot{position:static;margin-inline-start:auto}
+  main{margin-right:var(--nav);margin-left:0;max-width:none;padding:18px 24px 30px}
+  .clist{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+  .clist>.card{margin-bottom:0}.clist>.alert,.clist>.empty{grid-column:1/-1;margin-bottom:0}
+  .split{display:grid;grid-template-columns:minmax(380px,1fr) 1.2fr;gap:16px;align-items:start}
+  .split .sticky{position:sticky;top:70px}
+  #toast{bottom:30px}
+}
+@media(min-width:1300px){.clist{grid-template-columns:1fr 1fr 1fr}}
+/* الشيك */
+.stageWrap{overflow:hidden;border:1px solid var(--bd);border-radius:10px;background:#fafafa;margin-bottom:10px}
+.sheet{position:relative;overflow:hidden;background:#fff}
+.sheet img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.fld{position:absolute;color:#000;font-family:Arial,"Geeza Pro",Tahoma,sans-serif;white-space:pre-wrap;word-break:break-word;line-height:1.25}
+.fld[dir=rtl]{text-align:right}.fld.f-amount{text-align:center;font-weight:700}
+.fld.ed{outline:1.5px dashed #1a73e8;background:rgba(26,115,232,.08);touch-action:none;cursor:move;user-select:none;-webkit-user-select:none}
+.fld.ed.sel{outline-color:var(--red);background:rgba(192,57,43,.12)}
+.calib .sheet{outline:.3mm solid #000;outline-offset:-.15mm}
+.calib .fld{outline:.2mm dashed #777}
+.calibLbl{position:absolute;left:0;right:0;text-align:center;font:9pt Arial,Tahoma;color:#000}
+table.ft{width:100%;border-collapse:collapse;font-size:12px}
+table.ft th,table.ft td{padding:4px 3px;border-bottom:1px solid var(--bd);text-align:center}
+table.ft td:first-child{text-align:right;white-space:nowrap}
+table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
+.hint{font-size:12px;color:var(--mut);line-height:1.6}
+.list-mini div{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--bd)}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal.hidden{display:none}
+.modal .box{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:440px;max-height:85vh;overflow:auto}
+.modal h3{margin:0 0 10px;font-size:17px}
+.mBtns{display:flex;gap:8px;margin-top:12px}.mBtns .btn{flex:1}
+#printArea{display:none}
+.pg{position:relative;overflow:hidden;break-after:page;page-break-after:always}
+.pg:last-child{break-after:auto;page-break-after:auto}
+@media print{
+  html,body{background:#fff!important;margin:0!important;padding:0!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important}
+  #printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>📑 إدارة الشيكات</h1>
+  <span id="modeBadge"></span>
+  <button class="icon-btn" onclick="go('settings')" title="الإعدادات">⚙️</button>
+</header>
+
+<main>
+<!-- ============ الرئيسية ============ -->
+<section id="v-home" class="view">
+  <div class="stats">
+    <div class="stat"><b id="stHeld">0</b><span>في المحفظة</span></div>
+    <div class="stat warn"><b id="stTom">0</b><span>تستحق غداً</span></div>
+    <div class="stat bad"><b id="stLate">0</b><span>اليوم / متأخرة</span></div>
+  </div>
+  <h2>⏰ تستحق غداً — جهّزها للصرف <span class="cnt" id="cTom">0</span></h2>
+  <div id="homeTom" class="clist"></div>
+  <h2>🔴 مستحقة اليوم أو متأخرة <span class="cnt" id="cLate">0</span></h2>
+  <div id="homeLate" class="clist"></div>
+  <h2>📅 خلال الأسبوع القادم <span class="cnt" id="cWeek">0</span></h2>
+  <div id="homeWeek" class="clist"></div>
+  <h2>📤 شيكات كتبتها أنا تستحق خلال 7 أيام <span class="cnt" id="cOut">0</span></h2>
+  <div class="card list-mini" id="homeOut"></div>
+</section>
+
+<!-- ============ الاستلام ============ -->
+<section id="v-receive" class="view">
+  <h2 id="recvTitle">📥 استلام شيك جديد</h2>
+  <div class="capture">
+    <label><span>📷</span>تصوير الشيك<input type="file" accept="image/*" capture="environment" onchange="onChequePhoto(this)"></label>
+    <label class="alt"><span>🖼️</span>اختيار من الصور<input type="file" accept="image/*" onchange="onChequePhoto(this)"></label>
+  </div>
+  <img id="preview" alt="">
+  <div id="ocrStatus"><span class="spin"></span>جارٍ قراءة الشيك…</div>
+  <div class="card">
+    <div class="grid2">
+      <label class="f">البنك *<input id="f_bank" list="bankList" autocomplete="off"></label>
+      <label class="f">الفرع<input id="f_branch"></label>
+      <label class="f">رقم الشيك<input id="f_no" inputmode="numeric" class="ltr"></label>
+      <label class="f">رقم الحساب<input id="f_acc" inputmode="numeric" class="ltr"></label>
+      <label class="f">الساحب (صاحب الشيك)<input id="f_drawer" list="drawerList" autocomplete="off"></label>
+      <label class="f">المستفيد<input id="f_payee"></label>
+      <label class="f">المبلغ *<input id="f_amount" inputmode="decimal" class="ltr" oninput="updRecvWords()"></label>
+      <label class="f">العملة<select id="f_cur" onchange="updRecvWords()"></select></label>
+      <label class="f">تاريخ الاستحقاق *<input id="f_due" type="date"></label>
+      <label class="f">ملاحظات<input id="f_notes"></label>
+    </div>
+    <div class="words" id="f_words">—</div>
+    <div class="hint" style="margin-bottom:10px">قارن التفقيط أعلاه مع المكتوب على الشيك للتأكد من صحة القراءة. الصورة لا تُحفظ — فقط البيانات.</div>
+    <div class="actions">
+      <button class="btn grn" style="flex:1" onclick="saveCheque()" id="saveBtn">💾 حفظ الشيك</button>
+      <button class="btn ghost" onclick="resetRecv()">مسح</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ المحفظة ============ -->
+<section id="v-wallet" class="view">
+  <h2>💼 الشيكات في المحفظة <span class="cnt" id="cWallet">0</span></h2>
+  <div class="toolbar">
+    <input id="wSearch" placeholder="🔍 بحث: بنك، ساحب، رقم…" oninput="renderWallet()">
+    <select id="wSort" onchange="renderWallet()"><option value="due">حسب الاستحقاق</option><option value="new">الأحدث استلاماً</option><option value="amt">الأعلى مبلغاً</option></select>
+  </div>
+  <div class="totals" id="wTotals"></div>
+  <div id="walletList" class="clist"></div>
+  <div class="actions"><button class="btn ghost sm" onclick="exportCSV('held')">⬇️ تصدير Excel (CSV)</button></div>
+</section>
+
+<!-- ============ الأرشيف ============ -->
+<section id="v-archive" class="view">
+  <h2>🗄️ أرشيف التسليم للخزنة <span class="cnt" id="cArch">0</span></h2>
+  <div class="toolbar">
+    <input id="aSearch" placeholder="🔍 بحث…" oninput="renderArchive()">
+    <input id="aMonth" type="month" onchange="renderArchive()" title="الشهر">
+  </div>
+  <div class="totals" id="aTotals"></div>
+  <div id="archList" class="clist"></div>
+  <div class="actions"><button class="btn ghost sm" onclick="exportCSV('delivered')">⬇️ تصدير Excel (CSV)</button></div>
+</section>
+
+<!-- ============ الطباعة ============ -->
+<section id="v-print" class="view">
+  <div id="printMain">
+    <h2>🖨️ طباعة شيك</h2>
+    <div class="card">
+      <div class="toolbar" style="margin-bottom:0">
+        <select id="p_tpl" onchange="onTplChange()"></select>
+        <button class="btn sm ghost" onclick="openTplEditor(true)">＋ بنك جديد</button>
+        <button class="btn sm ghost" id="editTplBtn" onclick="openTplEditor(false)">✏️ تعديل الشكل</button>
+      </div>
+      <div id="noTpl" class="empty">لا يوجد شكل شيك محفوظ بعد.<br>اضغط «＋ بنك جديد» وصوّر شيكاً فارغاً لهذا البنك مرة واحدة.</div>
+    </div>
+    <div id="pForm" class="split">
+      <div>
+        <div class="card">
+          <div class="grid2">
+            <label class="f">ادفعوا لأمر (المستفيد)<input id="p_payee" list="payeeList" autocomplete="off" oninput="renderPrintPreview()"></label>
+            <label class="f" id="p_dateLbl">التاريخ<input id="p_date" type="date" oninput="onBaseChange()"></label>
+            <label class="f" id="p_amtLbl">المبلغ<input id="p_amount" inputmode="decimal" class="ltr" oninput="onBaseChange()"></label>
+            <label class="f">العملة<select id="p_cur" onchange="onBaseChange()"></select></label>
+          </div>
+          <div id="singleWords">
+            <label class="f">المبلغ كتابةً (تلقائي — ويمكنك تعديله)
+              <textarea id="p_words" rows="2" oninput="wordsManual=true;renderPrintPreview()"></textarea></label>
+            <div class="actions" style="margin:-4px 0 10px"><button class="btn sm ghost" onclick="wordsManual=false;autoWords();renderPrintPreview()">↻ تفقيط تلقائي</button></div>
+          </div>
+          <div class="grid2">
+            <label class="f">التسطير
+              <select id="p_cross" onchange="renderPrintPreview()">
+                <option value="none">بدون تسطير</option>
+                <option value="lines">خطّان فقط</option>
+                <option value="يصرف للمستفيد الأول">خطّان + «يصرف للمستفيد الأول»</option>
+                <option value="لحساب المستفيد فقط">خطّان + «لحساب المستفيد فقط»</option>
+                <option value="غير قابل للتداول">خطّان + «غير قابل للتداول»</option>
+                <option value="custom">خطّان + نص من اختياري</option>
+              </select></label>
+            <label class="f">نص التسطير المخصص<input id="p_crossTxt" oninput="renderPrintPreview()"></label>
+          </div>
+          <label class="chk"><input type="checkbox" id="p_hash" checked onchange="renderPrintPreview()"> إحاطة المبلغ الرقمي بعلامة # لمنع التلاعب</label>
+          <div class="hint" id="p_nameHint" style="margin:-4px 0 10px"></div>
+
+          <label class="chk"><input type="checkbox" id="p_series" onchange="toggleSeries()"> <b>عدة شيكات لنفس الشخص بتواريخ متتالية</b></label>
+          <div id="seriesBox" style="display:none">
+            <div class="grid3">
+              <label class="f">عدد الشيكات<input id="s_n" type="number" min="2" max="120" value="5" oninput="buildSeries()"></label>
+              <label class="f">كل
+                <select id="s_freq" onchange="buildSeries()">
+                  <option value="1m">شهر</option><option value="2w">أسبوعين</option><option value="1w">أسبوع</option>
+                  <option value="2m">شهرين</option><option value="3m">3 شهور</option><option value="6m">6 شهور</option><option value="12m">سنة</option>
+                </select></label>
+              <label class="f">المبلغ المُدخل هو
+                <select id="s_mode" onchange="buildSeries()"><option value="each">مبلغ كل شيك</option><option value="total">الإجمالي يُقسّم بالتساوي</option></select></label>
+            </div>
+            <table class="st"><thead><tr><th>#</th><th>التاريخ</th><th>المبلغ</th><th></th></tr></thead><tbody id="seriesBody"></tbody></table>
+            <div class="totals" id="seriesTot" style="margin-top:8px"></div>
+            <div class="hint">اضغط على أي سطر لمعاينته. التواريخ والمبالغ قابلة للتعديل. بساحبة الأظرف الأضمن تطبع شيك شيك بزر 🖨️ جنب كل سطر.</div>
+          </div>
+        </div>
+      </div>
+      <div class="sticky">
+        <div class="stageWrap"><div id="p_stage"></div></div>
+        <div class="actions" style="margin-top:0">
+          <button class="btn acc" style="flex:1" onclick="printMain(false)" id="printBtn">🖨️ طباعة على الشيك</button>
+          <button class="btn ghost" onclick="printMain(true)">تجربة على ورقة</button>
+          <button class="btn ghost" onclick="printCalib()">📐 معايرة</button>
+        </div>
+        <div class="hint" style="margin:8px 0 10px">«تجربة على ورقة»: تطبع صورة الشيك مع البيانات. «معايرة»: تطبع إطار الشيك وأماكن الحقول على ورقة عادية — حطها فوق شيك حقيقي قدام الضوء وشوف إذا في إزاحة.</div>
+        <details class="card" id="printerBox">
+          <summary>⚙️ إعدادات الطابعة / ساحبة الأظرف</summary>
+          <div class="grid2">
+            <label class="f">مقاس الورق المُرسل للطابعة
+              <select id="pr_paper" onchange="savePrinter()">
+                <option value="cheque">نفس مقاس الشيك</option>
+                <option value="DL">ظرف DL (110×220)</option>
+                <option value="No10">ظرف ‎#10 (105×241)</option>
+                <option value="C6">ظرف C6 (114×162)</option>
+                <option value="C5">ظرف C5 (162×229)</option>
+                <option value="A5">A5 (148×210)</option>
+                <option value="A4">A4 (210×297)</option>
+                <option value="custom">مقاس مخصص…</option>
+              </select></label>
+            <label class="f">اتجاه إدخال الشيك
+              <select id="pr_rot" onchange="savePrinter()">
+                <option value="0">بالعرض (الطرف الطويل يدخل أولاً)</option>
+                <option value="90">بالطول — مدوّر يمين</option>
+                <option value="270">بالطول — مدوّر يسار</option>
+              </select></label>
+            <label class="f" id="pr_cw">عرض الورق المخصص (مم)<input id="pr_pw" type="number" step="0.5" oninput="savePrinter()"></label>
+            <label class="f" id="pr_ch">طول الورق المخصص (مم)<input id="pr_ph" type="number" step="0.5" oninput="savePrinter()"></label>
+            <label class="f" id="pr_al">مكان الشيك بالساحبة
+              <select id="pr_align" onchange="savePrinter()"><option value="center">بالمنتصف</option><option value="right">على اليمين</option><option value="left">على اليسار</option></select></label>
+            <label class="f">إزاحة أفقية (مم) ← +<input id="pr_offX" type="number" step="0.5" oninput="savePrinter()"></label>
+            <label class="f">إزاحة عمودية (مم) ↓ +<input id="pr_offY" type="number" step="0.5" oninput="savePrinter()"></label>
+          </div>
+          <div class="hint">هذه الإعدادات للجهاز والطابعة وتنطبق على كل البنوك. لتصحيح بنك معيّن استخدم الإزاحة داخل «تعديل الشكل».<br>
+          البداية المقترحة لساحبة الأظرف: «نفس مقاس الشيك» + «بالطول». اطبع معايرة، وإذا طلع الإطار مقلوب جرّب الاتجاه الثاني.</div>
+        </details>
+      </div>
+    </div>
+    <h2>🧾 سجل الشيكات المطبوعة</h2>
+    <div class="card list-mini" id="issuedList"></div>
+  </div>
+
+  <!-- محرر الشكل -->
+  <div id="tplEditor" style="display:none">
+    <h2 id="tplTitle">🏦 شكل شيك</h2>
+    <div class="split">
+      <div>
+        <div class="card">
+          <div class="grid2">
+            <label class="f">اسم البنك *<input id="t_bank" list="bankList"></label>
+            <label class="f">صورة شيك فارغ<input type="file" accept="image/*" onchange="onTplPhoto(this)"></label>
+            <label class="f">عرض الشيك الفعلي (مم) — قِسه بالمسطرة<input id="t_w" type="number" step="0.5" oninput="tplNum('w',this)"></label>
+            <label class="f">الارتفاع (يُحسب من الصورة)<input id="t_h" type="number" step="0.5" oninput="tplNum('h',this)"></label>
+            <label class="f">صيغة التاريخ
+              <select id="t_datefmt" onchange="tplDraft.dateFmt=this.value;renderEditorStage()">
+                <option>DD/MM/YYYY</option><option>YYYY/MM/DD</option><option>DD-MM-YYYY</option><option>DDMMYYYY</option>
+              </select></label>
+            <label class="f">الاسم المطبوع على شيكات هذا البنك<input id="t_name" oninput="tplDraft.nameText=this.value;renderEditorStage()" placeholder="اتركه فارغاً لاستخدام اسمك من الإعدادات"></label>
+            <label class="f">تصحيح أفقي لهذا البنك (مم)<input id="t_offX" type="number" step="0.5" oninput="tplDraft.offX=+this.value||0"></label>
+            <label class="f">تصحيح عمودي لهذا البنك (مم)<input id="t_offY" type="number" step="0.5" oninput="tplDraft.offY=+this.value||0"></label>
+          </div>
+          <div class="hint">صوّر الشيك من فوق تماماً وعلى سطح مستوٍ بدون حواف زائدة. قيس <b>العرض بس</b> بالمسطرة، والارتفاع بيتحسب لحاله. اسحب المربعات الزرقاء بإصبعك لأماكنها.<br>
+          بنوك فيها الاسم مطبوع وبنوك توقيع بس: فعّل أو ألغِ حقل «اسم صاحب الحساب» من الجدول.</div>
+        </div>
+        <div class="card">
+          <table class="ft">
+            <thead><tr><th>الحقل</th><th>الخط</th><th>العرض</th><th>X</th><th>Y</th><th>ارتفاع/تباعد</th></tr></thead>
+            <tbody id="t_fields"></tbody>
+          </table>
+          <div class="hint" style="margin-top:6px">«ارتفاع/تباعد»: للتسطير = ارتفاعه، للتفقيط = المسافة بين السطرين، للتاريخ = تباعد الأرقام (مفيد للمربعات).</div>
+        </div>
+      </div>
+      <div class="sticky">
+        <div class="stageWrap"><div id="t_stage"></div></div>
+        <div class="actions">
+          <button class="btn grn" style="flex:1" onclick="saveTpl()">💾 حفظ الشكل</button>
+          <button class="btn ghost" onclick="closeTplEditor()">رجوع</button>
+          <button class="btn red" id="t_del" onclick="delTpl()">حذف</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ الإعدادات ============ -->
+<section id="v-settings" class="view">
+  <h2>⚙️ الإعدادات</h2>
+  <div class="card">
+    <b>بياناتي</b>
+    <div class="grid2" style="margin-top:10px">
+      <label class="f">اسمي (يُطبع على شيكات البنوك اللي بتطلب الاسم)<input id="s_name"></label>
+      <label class="f">العملة الافتراضية<select id="s_cur"></select></label>
+    </div>
+  </div>
+  <div class="card">
+    <b>قراءة الشيك بالذكاء الاصطناعي</b>
+    <div class="grid2" style="margin-top:10px">
+      <label class="f">المزوّد
+        <select id="s_prov"><option value="gemini">Google Gemini (يوجد استخدام مجاني)</option><option value="claude">Anthropic Claude</option></select></label>
+      <label class="f">النموذج (اتركه فارغاً للافتراضي)<input id="s_model" class="ltr"></label>
+    </div>
+    <label class="f">مفتاح API<input id="s_key" type="password" class="ltr" autocomplete="off"></label>
+    <div class="hint">Gemini: من aistudio.google.com ← Get API key. المفتاح يُحفظ على هذا الجهاز فقط — حطه على كل جهاز بتستلم منه شيكات.</div>
+  </div>
+  <button class="btn" onclick="saveSettings()" style="margin-bottom:10px">💾 حفظ الإعدادات</button>
+  <div class="card">
+    <b>الربط مع Cloud Firestore</b>
+    <label class="f" style="margin-top:10px">الصق firebaseConfig هنا (من إعدادات مشروع Firebase)
+      <textarea id="s_fb" rows="7" class="ltr" placeholder='{ apiKey: "...", authDomain: "...", projectId: "...", ... }'></textarea></label>
+    <div class="actions">
+      <button class="btn" onclick="saveFirebase()">ربط وإعادة تشغيل</button>
+      <button class="btn ghost" onclick="unlinkFirebase()">فصل (العمل محلياً)</button>
+    </div>
+    <div class="hint" style="margin-top:8px">حط نفس الإعداد على الآيفون والآيباد والكمبيوتر ليشوفوا نفس البيانات. المجموعات: chq_cheques و chq_templates و chq_issued.</div>
+  </div>
+  <div class="card">
+    <b>نسخ احتياطي</b>
+    <div class="actions">
+      <button class="btn ghost" onclick="backup()">⬇️ تنزيل نسخة</button>
+      <label class="btn ghost">⬆️ استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label>
+    </div>
+  </div>
+</section>
+</main>
+
+<nav class="tabs">
+  <button data-v="home" onclick="go('home')"><i>🏠</i>الرئيسية<span class="dot" id="dotHome"></span></button>
+  <button data-v="receive" onclick="go('receive')"><i>📥</i>استلام</button>
+  <button data-v="wallet" onclick="go('wallet')"><i>💼</i>المحفظة</button>
+  <button data-v="archive" onclick="go('archive')"><i>🗄️</i>الأرشيف</button>
+  <button data-v="print" onclick="go('print')"><i>🖨️</i>طباعة</button>
+</nav>
+
+<datalist id="bankList"></datalist>
+<datalist id="payeeList"></datalist>
+<datalist id="drawerList"></datalist>
+<div class="modal hidden" id="modal"><div class="box">
+  <h3 id="mTitle"></h3><div id="mBody"></div>
+  <div class="mBtns"><button class="btn" id="mOk">تأكيد</button><button class="btn ghost" id="mCancel">إلغاء</button></div>
+</div></div>
+<div id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+/* ================= أدوات ================= */
+const $=s=>document.querySelector(s);
+const val=id=>document.getElementById(id).value;
+const setv=(id,v)=>document.getElementById(id).value=v??'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return ymd(d)};
+const daysBetween=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
+const enDigits=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const parseAmt=s=>{const n=parseFloat(enDigits(s).replace(/[^\d.]/g,''));return isNaN(n)?0:n};
+const fmtDT=iso=>{if(!iso)return'';const d=new Date(iso);return ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const clean=o=>JSON.parse(JSON.stringify(o));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function modal(title,body,okText='تأكيد',okCls=''){return new Promise(res=>{
+  $('#mTitle').textContent=title;$('#mBody').innerHTML=body;const ok=$('#mOk');ok.textContent=okText;ok.className='btn '+okCls;
+  $('#modal').classList.remove('hidden');
+  const done=v=>{$('#modal').classList.add('hidden');ok.onclick=$('#mCancel').onclick=null;res(v)};
+  ok.onclick=()=>done(true);$('#mCancel').onclick=()=>done(false);
+})}
+const EG_BANKS=['البنك الأهلي المصري','بنك مصر','بنك القاهرة','البنك التجاري الدولي CIB','بنك QNB مصر','بنك الإسكندرية','البنك العربي الأفريقي الدولي','بنك قناة السويس','بنك فيصل الإسلامي المصري','مصرف أبوظبي الإسلامي','بنك الإمارات دبي الوطني','HSBC مصر','البنك الزراعي المصري','بنك التعمير والإسكان','المصرف المتحد','بنك البركة مصر','البنك العربي','بنك الكويت الوطني NBK','بنك المشرق','بنك الشركة المصرفية العربية الدولية SAIB','بنك التنمية الصناعية','ميد بنك','البنك المصري الخليجي','بيت التمويل الكويتي','البنك الأهلي الكويتي','بنك أبوظبي التجاري','بنك أبوظبي الأول','كريدي أجريكول مصر','البنك المصري لتنمية الصادرات','بنك الاستثمار العربي','بنك نكست'];
+
+/* ================= العملات والتفقيط ================= */
+// صيغ المعدود: [مفرد، مثنى، جمع 3-10، تمييز 11-99]
+const CUR={
+  EGP:{name:['جنيه مصري','جنيهان مصريان','جنيهات مصرية','جنيهاً مصرياً'],sub:['قرش','قرشان','قروش','قرشاً'],dec:2,sym:'ج.م'},
+  USD:{name:['دولار أمريكي','دولاران أمريكيان','دولارات أمريكية','دولاراً أمريكياً'],sub:['سنت','سنتان','سنتات','سنتاً'],dec:2,sym:'USD'},
+  EUR:{name:['يورو','يورو','يورو','يورو'],sub:['سنت','سنتان','سنتات','سنتاً'],dec:2,sym:'EUR'},
+  SAR:{name:['ريال سعودي','ريالان سعوديان','ريالات سعودية','ريالاً سعودياً'],sub:['هللة','هللتان','هللات','هللة'],subFem:1,dec:2,sym:'SAR'},
+  AED:{name:['درهم إماراتي','درهمان إماراتيان','دراهم إماراتية','درهماً إماراتياً'],sub:['فلس','فلسان','فلوس','فلساً'],dec:2,sym:'AED'},
+  KWD:{name:['دينار كويتي','ديناران كويتيان','دنانير كويتية','ديناراً كويتياً'],sub:['فلس','فلسان','فلوس','فلساً'],dec:3,sym:'KWD'},
+  JOD:{name:['دينار أردني','ديناران أردنيان','دنانير أردنية','ديناراً أردنياً'],sub:['فلس','فلسان','فلوس','فلساً'],dec:3,sym:'JOD'}
+};
+const defCur=()=>{const c=localStorage.getItem('defCur');return CUR[c]?c:'EGP'};
+const curOpts=()=>Object.entries(CUR).map(([k,c])=>`<option value="${k}">${c.name[0]}</option>`).join('');
+const C=code=>CUR[code]||CUR.EGP;
+const fmtNum=(a,code)=>{const d=C(code).dec;return Number(a||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const fmtAmt=(a,code)=>fmtNum(a,code)+' '+C(code).sym;
+
+const ONES=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+const TENS=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+const HUND=['','مائة','مئتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+// صيغة الشيكات المصرية: «خمسة عشر ألف جنيه» بدل «ألفاً»
+const SCALES=[null,['ألف','ألفان','آلاف','ألف'],['مليون','مليونان','ملايين','مليون'],['مليار','ملياران','مليارات','مليار']];
+function below1000(n){const h=Math.floor(n/100),r=n%100,p=[];if(h)p.push(HUND[h]);
+  if(r){if(r<20)p.push(ONES[r]);else{const o=r%10,t=Math.floor(r/10);p.push(o?ONES[o]+' و'+TENS[t]:TENS[t])}}return p.join(' و')}
+function scaleWord(n,s){const[one,two,pl,acc]=SCALES[s];if(n===1)return one;if(n===2)return two;const r=n%100;
+  return below1000(n)+' '+((r>=3&&r<=10)?pl:(r>=11?acc:one))}
+function numToWords(n){if(!n)return'صفر';const g=[];while(n>0){g.push(n%1000);n=Math.floor(n/1000)}
+  const p=[];for(let i=g.length-1;i>=0;i--){if(!g[i])continue;p.push(i===0?below1000(g[i]):scaleWord(g[i],Math.min(i,3)))}return p.join(' و')}
+function counted(n,forms,fem){const[one,two,pl,acc]=forms;
+  if(n===1)return one+(fem?' واحدة':' واحد');if(n===2)return two;const r=n%100;
+  return numToWords(n)+' '+((r>=3&&r<=10)?pl:(r>=11?acc:one))}
+function amountToWords(amount,code){
+  const c=C(code),f=Math.pow(10,c.dec),tot=Math.round((+amount||0)*f),ip=Math.floor(tot/f),fp=tot%f;
+  if(!tot)return'';let s='فقط ';
+  if(ip)s+=counted(ip,c.name);
+  if(fp)s+=(ip?' و':'')+counted(fp,c.sub,c.subFem);
+  return s+' لا غير';
+}
+
+/* ================= قاعدة البيانات ================= */
+const DB={mode:'local',fs:null,p:c=>'chq_'+c,
+  async init(){
+    const raw=localStorage.getItem('fbcfg');if(!raw)return;
+    try{
+      await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+      await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+      firebase.initializeApp(JSON.parse(raw));this.fs=firebase.firestore();
+      try{await this.fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+      this.mode='fb';
+    }catch(e){console.error(e);toast('تعذّر الاتصال بـ Firebase — يعمل محلياً')}
+  },
+  async all(c){
+    if(this.mode==='fb'){const s=await this.fs.collection(this.p(c)).get();return s.docs.map(d=>({...d.data(),id:d.id}))}
+    return JSON.parse(localStorage.getItem('db_'+c)||'[]');
+  },
+  async put(c,o){
+    o=clean(o);
+    if(this.mode==='fb'){const{id,...r}=o;await this.fs.collection(this.p(c)).doc(id).set(r);return}
+    const a=JSON.parse(localStorage.getItem('db_'+c)||'[]'),i=a.findIndex(x=>x.id===o.id);i>=0?a[i]=o:a.push(o);
+    localStorage.setItem('db_'+c,JSON.stringify(a));
+  },
+  async del(c,id){
+    if(this.mode==='fb'){await this.fs.collection(this.p(c)).doc(id).delete();return}
+    const a=JSON.parse(localStorage.getItem('db_'+c)||'[]').filter(x=>x.id!==id);localStorage.setItem('db_'+c,JSON.stringify(a));
+  }
+};
+const S={cheques:[],templates:[],issued:[]};
+async function loadAll(){[S.cheques,S.templates,S.issued]=await Promise.all(['cheques','templates','issued'].map(c=>DB.all(c)))}
+
+/* ================= التنقل ================= */
+let curView='home';
+function go(v){
+  if(v!=='print')closeTplEditor(true);
+  curView=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id==='v-'+v));
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  window.scrollTo(0,0);render();
+}
+function render(){
+  renderBadges();fillLists();
+  ({home:renderHome,wallet:renderWallet,archive:renderArchive,print:renderPrint,settings:renderSettings}[curView]||(()=>{}))();
+}
+function fillLists(){
+  const opt=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'ar')).map(x=>`<option value="${esc(x)}">`).join('');
+  $('#bankList').innerHTML=opt([...EG_BANKS,...S.cheques.map(c=>c.bank),...S.templates.map(t=>t.bank)]);
+  $('#payeeList').innerHTML=opt(S.issued.map(r=>r.payee));
+  $('#drawerList').innerHTML=opt(S.cheques.map(c=>c.drawer));
+}
+
+/* ================= بطاقات الشيكات ================= */
+const held=()=>S.cheques.filter(c=>c.status!=='delivered');
+function dueBadge(c){const d=daysBetween(today(),c.dueDate);
+  if(d<0)return`<span class="badge late">متأخر ${-d} يوم</span>`;if(d===0)return`<span class="badge today">اليوم</span>`;
+  if(d===1)return`<span class="badge tom">غداً</span>`;return`<span class="badge">بعد ${d} يوم</span>`}
+function chqCard(c){
+  const dlv=c.status==='delivered';
+  return`<div class="card chq">
+    <div class="row1"><b>🏦 ${esc(c.bank)}${c.branch?' — '+esc(c.branch):''}</b><span class="amt">${fmtAmt(c.amount,c.currency)}</span></div>
+    <div class="meta">رقم الشيك: <b>${esc(c.chequeNo||'—')}</b> · الساحب: ${esc(c.drawer||'—')}</div>
+    <div class="meta">الاستحقاق: <b>${esc(c.dueDate)}</b> ${dlv?'':dueBadge(c)}</div>
+    ${c.notes?`<div class="meta">📝 ${esc(c.notes)}</div>`:''}
+    ${dlv?`<div class="meta ok">✅ سُلّم للخزنة: ${fmtDT(c.deliveredAt)}${c.deliveredTo?' — '+esc(c.deliveredTo):''}</div>`:''}
+    <div class="actions">
+      ${dlv?`<button class="btn sm ghost" onclick="undoDeliver('${c.id}')">↩️ إرجاع للمحفظة</button>`
+           :`<button class="btn sm grn" onclick="deliver('${c.id}')">🏦 تسليم للخزنة</button>
+             <button class="btn sm ghost" onclick="editCheque('${c.id}')">✏️ تعديل</button>`}
+      <button class="btn sm ghost" style="color:var(--red)" onclick="delCheque('${c.id}')">🗑️</button>
+    </div></div>`;
+}
+const listOr=(arr,msg)=>arr.length?arr.map(chqCard).join(''):`<div class="empty">${msg}</div>`;
+const byDue=(a,b)=>a.dueDate.localeCompare(b.dueDate);
+function totalsHTML(arr,key='amount',curKey='currency'){const t={};arr.forEach(c=>t[c[curKey]]=(t[c[curKey]]||0)+(+c[key]||0));
+  return Object.entries(t).map(([k,v])=>`<b>${fmtAmt(v,k)}</b>`).join(' · ')}
+
+function renderBadges(){
+  const tom=addDays(today(),1),n=held().filter(c=>c.dueDate<=tom).length;
+  const d=$('#dotHome');d.textContent=n;d.style.display=n?'flex':'none';
+  try{if(navigator.setAppBadge)n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}
+}
+function renderHome(){
+  const t=today(),tom=addDays(t,1),h=held();
+  const T=h.filter(c=>c.dueDate===tom).sort(byDue),L=h.filter(c=>c.dueDate<=t).sort(byDue),
+        W=h.filter(c=>c.dueDate>tom&&c.dueDate<=addDays(t,7)).sort(byDue);
+  $('#stHeld').textContent=h.length;$('#stTom').textContent=T.length;$('#stLate').textContent=L.length;
+  $('#cTom').textContent=T.length;$('#cLate').textContent=L.length;$('#cWeek').textContent=W.length;
+  $('#homeTom').innerHTML=(T.length?`<div class="alert">🔔 عندك <b>${T.length}</b> شيك يستحق غداً (${tom}) بإجمالي ${totalsHTML(T)} — جهّزه للصرف.
+     ${T.length>1?`<div class="actions"><button class="btn sm grn" onclick="deliverMany('${tom}')">تسليم الكل للخزنة</button></div>`:''}</div>`:'')
+     +listOr(T,'لا يوجد شيكات تستحق غداً 👌');
+  $('#homeLate').innerHTML=(L.length?`<div class="alert red">⚠️ شيكات مستحقة ولم تُسلّم للخزنة بعد.</div>`:'')+listOr(L,'لا يوجد');
+  $('#homeWeek').innerHTML=listOr(W,'لا يوجد');
+  const O=S.issued.filter(r=>r.date>=t&&r.date<=addDays(t,7)).sort((a,b)=>a.date.localeCompare(b.date));
+  $('#cOut').textContent=O.length;
+  $('#homeOut').innerHTML=O.length?O.map(r=>`<div><span>${esc(r.date)} · ${esc(r.bank)} · ${esc(r.payee||'—')}</span><b dir="ltr">${fmtAmt(r.amount,r.currency)}</b></div>`).join('')
+    +`<div><span>الإجمالي — تأكد إن الرصيد يكفي</span>${totalsHTML(O)}</div>`:'<div class="empty" style="display:block">لا يوجد</div>';
+}
+function renderWallet(){
+  const q=val('wSearch').trim().toLowerCase(),s=val('wSort');
+  let a=held().filter(c=>!q||[c.bank,c.branch,c.drawer,c.chequeNo,c.payee,c.notes,c.amount].join(' ').toLowerCase().includes(q));
+  a.sort(s==='due'?byDue:s==='amt'?(x,y)=>y.amount-x.amount:(x,y)=>(y.receivedAt||'').localeCompare(x.receivedAt||''));
+  $('#cWallet').textContent=a.length;$('#wTotals').innerHTML=a.length?'الإجمالي: '+totalsHTML(a):'';
+  $('#walletList').innerHTML=listOr(a,'المحفظة فارغة');
+}
+function renderArchive(){
+  const q=val('aSearch').trim().toLowerCase(),m=val('aMonth');
+  let a=S.cheques.filter(c=>c.status==='delivered').filter(c=>(!m||(c.deliveredAt||'').startsWith(m))&&
+    (!q||[c.bank,c.drawer,c.chequeNo,c.deliveredTo,c.amount].join(' ').toLowerCase().includes(q)));
+  a.sort((x,y)=>(y.deliveredAt||'').localeCompare(x.deliveredAt||''));
+  $('#cArch').textContent=a.length;$('#aTotals').innerHTML=a.length?'الإجمالي: '+totalsHTML(a):'';
+  $('#archList').innerHTML=listOr(a,'لا يوجد شيكات مسلّمة');
+}
+
+/* ================= التسليم للخزنة ================= */
+function nowLocal(){const d=new Date();return ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
+async function deliverDialog(title,summary){
+  const ok=await modal(title,`${summary}
+    <label class="f" style="margin-top:10px">المستلم في الخزنة / ملاحظة<input id="dlvTo" placeholder="اختياري"></label>
+    <label class="f">وقت التسليم<input id="dlvAt" type="datetime-local" value="${nowLocal()}"></label>`,'🏦 تسليم','grn');
+  if(!ok)return null;
+  return{to:$('#dlvTo').value.trim(),at:new Date($('#dlvAt').value||Date.now()).toISOString()};
+}
+async function deliver(id){
+  const c=S.cheques.find(x=>x.id===id);if(!c)return;
+  const r=await deliverDialog('تسليم الشيك للخزنة',`<div class="meta">${esc(c.bank)} — رقم ${esc(c.chequeNo||'—')}<br><b>${fmtAmt(c.amount,c.currency)}</b></div>`);
+  if(!r)return;
+  Object.assign(c,{status:'delivered',deliveredAt:r.at,deliveredTo:r.to});
+  await DB.put('cheques',c);toast('✅ تم التسليم وأُضيف للأرشيف');render();
+}
+async function deliverMany(due){
+  const a=held().filter(c=>c.dueDate===due);if(!a.length)return;
+  const r=await deliverDialog(`تسليم ${a.length} شيك للخزنة`,`<div class="meta">الإجمالي: ${totalsHTML(a)}</div>`);if(!r)return;
+  for(const c of a){Object.assign(c,{status:'delivered',deliveredAt:r.at,deliveredTo:r.to});await DB.put('cheques',c)}
+  toast('✅ تم تسليم الكل');render();
+}
+async function undoDeliver(id){
+  const c=S.cheques.find(x=>x.id===id);if(!c)return;
+  if(!await modal('إرجاع للمحفظة','سيتم إلغاء تسجيل التسليم لهذا الشيك.'))return;
+  Object.assign(c,{status:'held',deliveredAt:null,deliveredTo:''});await DB.put('cheques',c);render();
+}
+async function delCheque(id){
+  if(!await modal('حذف الشيك','هل أنت متأكد؟ لا يمكن التراجع.','حذف','red'))return;
+  await DB.del('cheques',id);S.cheques=S.cheques.filter(x=>x.id!==id);toast('تم الحذف');render();
+}
+
+/* ================= الاستلام + قراءة الصورة ================= */
+let editingId=null;
+function updRecvWords(){$('#f_words').textContent=amountToWords(parseAmt(val('f_amount')),val('f_cur'))||'—'}
+function resetRecv(){
+  editingId=null;['f_bank','f_branch','f_no','f_acc','f_drawer','f_payee','f_amount','f_due','f_notes'].forEach(i=>setv(i,''));
+  setv('f_cur',defCur());$('#preview').style.display='none';$('#recvTitle').textContent='📥 استلام شيك جديد';
+  $('#saveBtn').textContent='💾 حفظ الشيك';updRecvWords();
+}
+function editCheque(id){
+  const c=S.cheques.find(x=>x.id===id);if(!c)return;go('receive');editingId=id;
+  setv('f_bank',c.bank);setv('f_branch',c.branch);setv('f_no',c.chequeNo);setv('f_acc',c.accountNo);setv('f_drawer',c.drawer);
+  setv('f_payee',c.payee);setv('f_amount',c.amount);setv('f_cur',CUR[c.currency]?c.currency:defCur());setv('f_due',c.dueDate);setv('f_notes',c.notes);
+  $('#recvTitle').textContent='✏️ تعديل شيك';$('#saveBtn').textContent='💾 حفظ التعديل';updRecvWords();
+}
+async function saveCheque(){
+  const c={bank:val('f_bank').trim(),branch:val('f_branch').trim(),chequeNo:enDigits(val('f_no')).trim(),accountNo:enDigits(val('f_acc')).trim(),
+    drawer:val('f_drawer').trim(),payee:val('f_payee').trim(),amount:parseAmt(val('f_amount')),currency:val('f_cur'),
+    dueDate:val('f_due'),notes:val('f_notes').trim()};
+  if(!c.bank||!c.amount||!c.dueDate)return toast('البنك والمبلغ وتاريخ الاستحقاق مطلوبة');
+  const dup=S.cheques.find(x=>x.id!==editingId&&c.chequeNo&&x.chequeNo===c.chequeNo&&x.bank===c.bank);
+  if(dup&&!await modal('شيك مكرر؟',`يوجد شيك بنفس الرقم (${esc(c.chequeNo)}) من ${esc(c.bank)}. حفظه على أي حال؟`,'حفظ'))return;
+  let o;
+  if(editingId){o=S.cheques.find(x=>x.id===editingId);Object.assign(o,c)}
+  else{o={id:uid(),...c,status:'held',receivedAt:new Date().toISOString(),deliveredAt:null,deliveredTo:''};S.cheques.push(o)}
+  const b=$('#saveBtn');b.disabled=true;
+  try{await DB.put('cheques',o);toast(editingId?'تم حفظ التعديل':'✅ تم حفظ الشيك');resetRecv();go('wallet')}
+  catch(e){toast('خطأ في الحفظ: '+e.message)}finally{b.disabled=false}
+}
+function resizeImage(file,max,q){return new Promise((ok,no)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{let w=img.naturalWidth,h=img.naturalHeight;const s=Math.min(1,max/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+    URL.revokeObjectURL(url);ok({dataUrl:cv.toDataURL('image/jpeg',q),w,h})};
+  img.onerror=no;img.src=url;})}
+const OCR_PROMPT=`أنت تقرأ صورة شيك بنكي مصري (غالباً عربي، وقد يكون بخط اليد). استخرج المعلومات وأعد JSON فقط بهذه المفاتيح:
+{"bank":"اسم البنك","branch":"الفرع أو null","chequeNo":"رقم الشيك","accountNo":"رقم الحساب أو null","drawer":"اسم صاحب الحساب/الساحب","payee":"اسم المستفيد (ادفعوا لأمر) أو null","amount":رقم المبلغ كرقم عشري بدون فواصل,"amountWords":"المبلغ كتابةً كما في الشيك","currency":"رمز العملة: EGP أو USD أو EUR أو SAR أو AED أو KWD أو JOD","dueDate":"تاريخ الاستحقاق بصيغة YYYY-MM-DD"}
+- حوّل الأرقام العربية (٠-٩) إلى إنجليزية.
+- إذا تعارض المبلغ الرقمي مع المكتوب بالأحرف فاعتمد المكتوب بالأحرف.
+- رقم الشيك غالباً في سطر الأرقام المغناطيسية (MICR) أسفل الشيك.
+- التاريخ في الشيكات المصرية يوم/شهر/سنة. العملة الافتراضية جنيه مصري EGP.
+- استخدم null لأي حقل غير واضح. لا تكتب أي شيء خارج JSON.`;
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0)throw new Error('لم أفهم رد القراءة');return JSON.parse(t.slice(a,b+1))}
+function normDate(s){s=enDigits(s||'').trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+  let m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+pad(m[2])+'-'+pad(m[1])}
+  m=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);if(m)return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);return''}
+async function aiRead(b64){
+  const prov=localStorage.getItem('ai_prov')||'gemini',key=localStorage.getItem('ai_key'),mdl=localStorage.getItem('ai_model');
+  if(!key)throw new Error('ضع مفتاح الذكاء الاصطناعي في الإعدادات ⚙️');
+  if(prov==='gemini'){
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl||'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{parts:[{text:OCR_PROMPT},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+    return parseJSON((j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join(''));
+  }
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:mdl||'claude-sonnet-5-5',max_tokens:1024,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:OCR_PROMPT}]}]})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+  return parseJSON(j.content.map(p=>p.text||'').join(''));
+}
+async function onChequePhoto(inp){
+  const f=inp.files[0];inp.value='';if(!f)return;
+  const st=$('#ocrStatus');st.classList.add('on');
+  try{
+    const img=await resizeImage(f,1600,.85);const pv=$('#preview');pv.src=img.dataUrl;pv.style.display='block';
+    const d=await aiRead(img.dataUrl.split(',')[1]);
+    const put=(id,v)=>{if(v!==null&&v!==undefined&&v!=='')setv(id,enDigits(v))};
+    put('f_bank',d.bank);put('f_branch',d.branch);put('f_no',d.chequeNo);put('f_acc',d.accountNo);put('f_drawer',d.drawer);put('f_payee',d.payee);
+    if(d.amount)setv('f_amount',parseAmt(d.amount));
+    if(d.currency&&CUR[String(d.currency).toUpperCase()])setv('f_cur',String(d.currency).toUpperCase());
+    const dd=normDate(d.dueDate);if(dd)setv('f_due',dd);
+    updRecvWords();
+    if(d.amountWords)$('#f_words').innerHTML=esc($('#f_words').textContent)+`<br><span style="color:var(--mut)">على الشيك: ${esc(d.amountWords)}</span>`;
+    toast('✅ تمت القراءة — راجع البيانات ثم احفظ');
+  }catch(e){toast('⚠️ '+e.message+' — أدخل البيانات يدوياً')}
+  finally{st.classList.remove('on')}
+}
+
+/* ================= أشكال الشيكات ================= */
+const FD={
+  date:{label:'التاريخ',sample:'05/12/2026',d:{on:true,x:12,y:9,w:42,fs:12,ex:0}},
+  payee:{label:'ادفعوا لأمر',sample:'اسم المستفيد',d:{on:true,x:30,y:24,w:125,fs:12}},
+  words:{label:'المبلغ كتابةً',sample:'فقط خمسة آلاف جنيه مصري لا غير',d:{on:true,x:18,y:33,w:140,fs:11,ex:7}},
+  amount:{label:'المبلغ رقماً',sample:'#5,000.00#',d:{on:true,x:8,y:47,w:42,fs:12}},
+  name:{label:'اسم صاحب الحساب',sample:'اسمي',d:{on:false,x:110,y:60,w:60,fs:10}},
+  crossing:{label:'التسطير',sample:'',d:{on:true,x:62,y:2,w:34,fs:7,ex:14}}
+};
+function newTpl(){const f={};for(const k in FD)f[k]={...FD[k].d};return{id:uid(),bank:'',w:175,h:80,img:'',dateFmt:'DD/MM/YYYY',offX:0,offY:0,nameText:'',fields:f}}
+const tplName=t=>(t.nameText||localStorage.getItem('myName')||'').trim();
+function fmtDate(s,fmt){if(!s)return'';const[y,m,d]=s.split('-');
+  return{'DD/MM/YYYY':`${d}/${m}/${y}`,'YYYY/MM/DD':`${y}/${m}/${d}`,'DD-MM-YYYY':`${d}-${m}-${y}`,'DDMMYYYY':`${d}${m}${y}`}[fmt]||`${d}/${m}/${y}`}
+function crossSVG(w,h,txt,fs){
+  const a=w*.55,ang=Math.atan2(h,a)*180/Math.PI;
+  return`<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" style="overflow:visible;display:block">
+    <line x1="0" y1="${h}" x2="${a}" y2="0" stroke="#000" stroke-width="0.35"/>
+    <line x1="${w-a}" y1="${h}" x2="${w}" y2="0" stroke="#000" stroke-width="0.35"/>
+    ${txt?`<text x="${w/2}" y="${h/2}" font-size="${fs*0.3528}" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Tahoma" transform="rotate(${-ang} ${w/2} ${h/2})">${esc(txt)}</text>`:''}</svg>`;
+}
+// unit: 'mm' للطباعة أو رقم (بكسل لكل مم) للعرض
+function chequeHTML(t,vals,unit,showBg,editable,calib){
+  const U=v=>unit==='mm'?v+'mm':(v*unit).toFixed(2)+'px';
+  const F=pt=>unit==='mm'?pt+'pt':(pt*.3528*unit).toFixed(2)+'px';
+  let h=`<div class="sheet" style="width:${U(t.w)};height:${U(t.h)};${showBg?'':'background:transparent'}">`;
+  if(showBg&&t.img)h+=`<img class="bg" src="${t.img}">`;
+  if(calib)h+=`<div class="calibLbl" style="top:${U(t.h-7)}">↑ أعلى الشيك — ${esc(t.bank)} — ${t.w}×${t.h} مم</div>`;
+  for(const k in FD){
+    const f=t.fields[k];if(!f||!f.on)continue;
+    const cls='fld'+(editable?' ed':'')+' f-'+k,base=`left:${U(f.x)};top:${U(f.y)};width:${U(f.w)};font-size:${F(f.fs)};`;
+    if(k==='crossing'){
+      let ty=vals.crossing;if((editable||calib)&&(!ty||ty==='none'))ty='يصرف للمستفيد الأول';if(!ty||ty==='none')continue;
+      const txt=ty==='lines'?'':ty==='custom'?(vals.crossText||''):ty,ch=f.ex||14;
+      h+=`<div class="${cls}" data-k="${k}" style="${base}height:${U(ch)}">${crossSVG(f.w,ch,txt,f.fs)}</div>`;continue;
+    }
+    let txt=vals[k]||'';if((editable||calib)&&!txt)txt=FD[k].sample;if(!txt)continue;
+    let st=base;if(k==='words')st+=`line-height:${U(f.ex||7)};`;if(k==='date'&&f.ex)st+=`letter-spacing:${U(f.ex)};`;
+    h+=`<div class="${cls}" data-k="${k}" dir="${k==='date'||k==='amount'?'ltr':'rtl'}" style="${st}">${esc(txt)}</div>`;
+  }
+  return h+'</div>';
+}
+
+/* ================= الطابعة وساحبة الأظرف ================= */
+const PAPERS={DL:[110,220],No10:[105,241],C6:[114,162],C5:[162,229],A5:[148,210],A4:[210,297]};
+const getPrinter=()=>Object.assign({paper:'cheque',rot:'90',align:'center',pw:110,ph:220,offX:0,offY:0},JSON.parse(localStorage.getItem('printer')||'{}'));
+function loadPrinterUI(){const p=getPrinter();['paper','rot','align','pw','ph','offX','offY'].forEach(k=>setv('pr_'+k,p[k]));printerVis()}
+function printerVis(){const p=val('pr_paper');$('#pr_cw').style.display=$('#pr_ch').style.display=p==='custom'?'':'none';$('#pr_al').style.display=p==='cheque'?'none':''}
+function savePrinter(){
+  const p={};['paper','rot','align'].forEach(k=>p[k]=val('pr_'+k));['pw','ph','offX','offY'].forEach(k=>p[k]=+val('pr_'+k)||0);
+  localStorage.setItem('printer',JSON.stringify(p));printerVis();
+}
+function layout(t){
+  const pr=getPrinter(),rot=+pr.rot||0,bw=rot?t.h:t.w,bh=rot?t.w:t.h;
+  let pw,ph,left=0;
+  if(pr.paper==='cheque'){pw=bw;ph=bh}
+  else{[pw,ph]=pr.paper==='custom'?[+pr.pw||110,+pr.ph||220]:PAPERS[pr.paper];
+    left=pr.align==='center'?(pw-bw)/2:pr.align==='right'?pw-bw:0}
+  left+=(+pr.offX||0)+(+t.offX||0);const top=(+pr.offY||0)+(+t.offY||0);
+  const tf=rot===90?`translateX(${t.h}mm) rotate(90deg)`:rot===270?`translateY(${t.w}mm) rotate(-90deg)`:'none';
+  return{pw,ph,left,top,bw,bh,tf};
+}
+function printPages(t,valsList,withBg,calib){
+  const L=layout(t);
+  $('#pageStyle').textContent=`@page{size:${L.pw}mm ${L.ph}mm;margin:0}`;
+  $('#printArea').innerHTML=valsList.map(v=>`<div class="pg" dir="ltr" style="width:${L.pw}mm;height:${L.ph}mm">
+    <div style="position:absolute;left:${L.left}mm;top:${L.top}mm;width:${L.bw}mm;height:${L.bh}mm">
+    <div dir="ltr" class="${calib?'calib':''}" style="width:${t.w}mm;height:${t.h}mm;transform-origin:0 0;transform:${L.tf}">${chequeHTML(t,v,'mm',withBg,false,calib)}</div></div></div>`).join('');
+  setTimeout(()=>window.print(),150);
+}
+
+/* ================= شاشة الطباعة ================= */
+let wordsManual=false,seriesRows=[],seriesSel=0;
+const curTpl=()=>S.templates.find(t=>t.id===val('p_tpl'));
+const isSeries=()=>$('#p_series').checked;
+function renderPrint(){
+  const sel=$('#p_tpl'),prev=sel.value||localStorage.getItem('lastTpl');
+  S.templates.sort((a,b)=>a.bank.localeCompare(b.bank,'ar'));
+  sel.innerHTML=S.templates.map(t=>`<option value="${t.id}">${esc(t.bank)}</option>`).join('');
+  if(prev&&S.templates.some(t=>t.id===prev))sel.value=prev;
+  const has=S.templates.length>0;$('#noTpl').style.display=has?'none':'block';$('#pForm').style.display=has?'':'none';
+  $('#p_tpl').style.display=$('#editTplBtn').style.display=has?'':'none';
+  if(!val('p_date'))setv('p_date',today());
+  loadPrinterUI();renderPrintPreview();renderIssued();
+}
+function onTplChange(){localStorage.setItem('lastTpl',val('p_tpl'));renderPrintPreview()}
+function autoWords(){if(!wordsManual)setv('p_words',amountToWords(parseAmt(val('p_amount')),val('p_cur')))}
+function onBaseChange(){autoWords();if(isSeries())buildSeries();renderPrintPreview()}
+function valsFor(t,date,amount,words){
+  const n=amount?fmtNum(amount,val('p_cur')):'';
+  return{date:fmtDate(date,t.dateFmt),payee:val('p_payee').trim(),words,amount:n?($('#p_hash').checked?`#${n}#`:n):'',
+    crossing:val('p_cross'),crossText:val('p_crossTxt').trim(),name:tplName(t)};
+}
+function singleVals(t){return valsFor(t,val('p_date'),parseAmt(val('p_amount')),val('p_words').trim())}
+function rowVals(t,r){return valsFor(t,r.date,r.amount,amountToWords(r.amount,val('p_cur')))}
+function renderPrintPreview(){
+  const t=curTpl(),st=$('#p_stage');if(!t){st.innerHTML='';return}
+  const f=t.fields.name;$('#p_nameHint').textContent=f&&f.on?(tplName(t)?`✍️ سيُطبع الاسم: ${tplName(t)}`:'⚠️ هذا البنك يطبع الاسم — اكتب اسمك في الإعدادات'):'✍️ هذا البنك: توقيع فقط (بدون طباعة الاسم)';
+  const v=isSeries()&&seriesRows[seriesSel]?rowVals(t,seriesRows[seriesSel]):singleVals(t);
+  const W=st.parentElement.clientWidth||340;st.innerHTML=chequeHTML(t,v,W/t.w,true,false);
+}
+/* --- سلسلة الشيكات --- */
+function toggleSeries(){
+  const on=isSeries();$('#seriesBox').style.display=on?'block':'none';$('#singleWords').style.display=on?'none':'';
+  $('#p_dateLbl').firstChild.textContent=on?'تاريخ أول شيك':'التاريخ';
+  $('#printBtn').textContent=on?'🖨️ طباعة كل الشيكات':'🖨️ طباعة على الشيك';
+  if(on)buildSeries();renderPrintPreview();
+}
+function seriesDates(start,n,freq){
+  const out=[],[y,m,d]=start.split('-').map(Number);
+  for(let i=0;i<n;i++){
+    if(freq.endsWith('m')){const k=i*parseInt(freq),dt=new Date(y,m-1+k,1),dim=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();dt.setDate(Math.min(d,dim));out.push(ymd(dt))}
+    else out.push(addDays(start,i*(freq==='1w'?7:14)));
+  }return out;
+}
+function buildSeries(){
+  const n=Math.min(120,Math.max(2,parseInt(val('s_n'))||2)),start=val('p_date')||today(),a=parseAmt(val('p_amount'));
+  const f=Math.pow(10,C(val('p_cur')).dec);let amts;
+  if(val('s_mode')==='total'){const tot=Math.round(a*f),each=Math.floor(tot/n);amts=Array.from({length:n},(_,i)=>(i===n-1?tot-each*(n-1):each)/f)}
+  else amts=Array(n).fill(a);
+  seriesRows=seriesDates(start,n,val('s_freq')).map((d,i)=>({date:d,amount:amts[i],done:false}));
+  seriesSel=0;renderSeriesTable();
+}
+function renderSeriesTable(){
+  $('#seriesBody').innerHTML=seriesRows.map((r,i)=>`<tr data-i="${i}" class="${i===seriesSel?'cur':''} ${r.done?'done':''}" onclick="selRow(${i},event)">
+    <td>${i+1}</td><td><input type="date" value="${r.date}" onchange="rowEdit(${i},'date',this.value)"></td>
+    <td><input inputmode="decimal" class="ltr" value="${r.amount}" onchange="rowEdit(${i},'amount',parseAmt(this.value))"></td>
+    <td><button class="btn sm ghost" onclick="printRow(${i});event.stopPropagation()">🖨️</button></td></tr>`).join('');
+  const tot=seriesRows.reduce((s,r)=>s+r.amount,0);
+  $('#seriesTot').innerHTML=seriesRows.length?`${seriesRows.length} شيك · الإجمالي <b>${fmtAmt(tot,val('p_cur'))}</b> · من ${seriesRows[0].date} إلى ${seriesRows.at(-1).date}`:'';
+}
+function selRow(i,e){if(e&&e.target.tagName==='INPUT')return;seriesSel=i;document.querySelectorAll('#seriesBody tr').forEach(tr=>tr.classList.toggle('cur',+tr.dataset.i===i));renderPrintPreview()}
+function rowEdit(i,k,v){seriesRows[i][k]=v;seriesSel=i;renderSeriesTable();renderPrintPreview()}
+function logIssued(t,date,amount,seriesId){
+  const rec={id:uid(),at:new Date().toISOString(),bank:t.bank,payee:val('p_payee').trim(),amount,currency:val('p_cur'),date,seriesId:seriesId||''};
+  S.issued.push(rec);DB.put('issued',rec).catch(()=>{});
+}
+function printRow(i){
+  const t=curTpl(),r=seriesRows[i];if(!t||!r)return;if(!r.amount)return toast('المبلغ فارغ');
+  printPages(t,[rowVals(t,r)],false,false);logIssued(t,r.date,r.amount,'s');r.done=true;seriesSel=i;renderSeriesTable();renderIssued();fillLists();
+}
+function printMain(test){
+  const t=curTpl();if(!t)return;
+  if(isSeries()){
+    if(!seriesRows.length||!seriesRows.every(r=>r.amount))return toast('أدخل المبلغ أولاً');
+    printPages(t,seriesRows.map(r=>rowVals(t,r)),test,false);
+    if(!test){const sid=uid();seriesRows.forEach(r=>{logIssued(t,r.date,r.amount,sid);r.done=true});renderSeriesTable()}
+  }else{
+    const v=singleVals(t);if(!test&&(!v.amount||!v.words))return toast('أدخل المبلغ أولاً');
+    printPages(t,[v],test,false);if(!test)logIssued(t,val('p_date'),parseAmt(val('p_amount')));
+  }
+  if(!test){renderIssued();fillLists()}
+}
+function printCalib(){
+  const t=curTpl();if(!t)return;
+  printPages(t,[{date:fmtDate(today(),t.dateFmt),payee:'تجربة معايرة',words:'فقط ألف جنيه مصري لا غير',amount:'#1,000.00#',crossing:'lines',name:tplName(t)||'اسم صاحب الحساب'}],false,true);
+}
+function renderIssued(){
+  const a=[...S.issued].sort((x,y)=>y.at.localeCompare(x.at)).slice(0,40);
+  $('#issuedList').innerHTML=a.length?a.map(r=>`<div><span>${esc(r.date)} · ${esc(r.bank)} · ${esc(r.payee||'—')}</span><span style="display:flex;gap:6px;align-items:center"><b dir="ltr">${fmtAmt(r.amount,r.currency)}</b><button class="btn sm ghost" style="padding:2px 7px" onclick="delIssued('${r.id}')">✕</button></span></div>`).join('')
+    :'<div class="empty" style="display:block">لم تُطبع شيكات بعد</div>';
+}
+async function delIssued(id){
+  if(!await modal('حذف من السجل','حذف هذا الشيك من سجل المطبوعات؟ (مثلاً إذا الطباعة فشلت)','حذف','red'))return;
+  await DB.del('issued',id);S.issued=S.issued.filter(r=>r.id!==id);renderIssued();fillLists();
+}
+
+/* --- محرر الشكل --- */
+let tplDraft=null,edScale=1;
+function openTplEditor(isNew){
+  const t=isNew?null:curTpl();tplDraft=t?clean(t):newTpl();
+  for(const k in FD)if(!tplDraft.fields[k])tplDraft.fields[k]={...FD[k].d,on:false};
+  $('#printMain').style.display='none';$('#tplEditor').style.display='block';
+  $('#tplTitle').textContent=t?'🏦 تعديل شكل شيك '+t.bank:'🏦 شكل شيك لبنك جديد';$('#t_del').style.display=t?'':'none';
+  setv('t_bank',tplDraft.bank);setv('t_w',tplDraft.w);setv('t_h',tplDraft.h);setv('t_datefmt',tplDraft.dateFmt||'DD/MM/YYYY');
+  setv('t_offX',tplDraft.offX);setv('t_offY',tplDraft.offY);setv('t_name',tplDraft.nameText||'');
+  $('#t_name').placeholder=localStorage.getItem('myName')?'افتراضي: '+localStorage.getItem('myName'):'اكتب الاسم أو ضعه في الإعدادات';
+  window.scrollTo(0,0);renderFieldTable();renderEditorStage();
+}
+function closeTplEditor(silent){
+  if($('#tplEditor').style.display==='none')return;
+  $('#tplEditor').style.display='none';$('#printMain').style.display='block';tplDraft=null;if(!silent)renderPrint();
+}
+function tplNum(p,inp){const v=+inp.value;if(!v)return;tplDraft[p]=v;
+  if(p==='w'&&tplDraft._ratio){tplDraft.h=Math.round(v*tplDraft._ratio*2)/2;setv('t_h',tplDraft.h)}renderEditorStage()}
+async function onTplPhoto(inp){
+  const f=inp.files[0];if(!f)return;
+  const img=await resizeImage(f,1400,.72);tplDraft.img=img.dataUrl;tplDraft._ratio=img.h/img.w;
+  tplDraft.h=Math.round(tplDraft.w*tplDraft._ratio*2)/2;setv('t_h',tplDraft.h);renderEditorStage();
+}
+function renderEditorStage(){
+  if(!tplDraft)return;const st=$('#t_stage'),W=st.parentElement.clientWidth||340;edScale=W/tplDraft.w;
+  st.innerHTML=chequeHTML(tplDraft,{date:fmtDate(today(),tplDraft.dateFmt),name:tplName(tplDraft)},edScale,true,true);
+}
+function renderFieldTable(){
+  const f=tplDraft.fields;
+  $('#t_fields').innerHTML=Object.keys(FD).map(k=>`<tr data-k="${k}">
+    <td><label><input type="checkbox" data-p="on" ${f[k].on?'checked':''}> ${FD[k].label}</label></td>
+    <td><input type="number" step="0.5" data-p="fs" value="${f[k].fs}"></td>
+    <td><input type="number" step="0.5" data-p="w" value="${f[k].w}"></td>
+    <td><input type="number" step="0.5" data-p="x" value="${f[k].x}"></td>
+    <td><input type="number" step="0.5" data-p="y" value="${f[k].y}"></td>
+    <td>${['date','words','crossing'].includes(k)?`<input type="number" step="0.1" data-p="ex" value="${f[k].ex||0}">`:'—'}</td></tr>`).join('');
+}
+document.addEventListener('input',e=>{
+  const tr=e.target.closest('#t_fields tr');if(!tr||!tplDraft)return;const p=e.target.dataset.p,k=tr.dataset.k;
+  tplDraft.fields[k][p]=p==='on'?e.target.checked:(+e.target.value||0);renderEditorStage();
+});
+document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('#t_stage .fld.ed');if(!el||!tplDraft)return;e.preventDefault();
+  const f=tplDraft.fields[el.dataset.k],sx=e.clientX,sy=e.clientY,ox=f.x,oy=f.y;
+  el.setPointerCapture(e.pointerId);el.classList.add('sel');
+  const mv=ev=>{f.x=Math.round((ox+(ev.clientX-sx)/edScale)*2)/2;f.y=Math.round((oy+(ev.clientY-sy)/edScale)*2)/2;
+    el.style.left=f.x*edScale+'px';el.style.top=f.y*edScale+'px'};
+  const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);el.classList.remove('sel');renderFieldTable()};
+  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+});
+async function saveTpl(){
+  tplDraft.bank=val('t_bank').trim();if(!tplDraft.bank)return toast('اكتب اسم البنك');
+  if(!tplDraft.img&&!await modal('بدون صورة؟','لم تصوّر الشيك. ستعمل الطباعة لكن بدون معاينة دقيقة. متابعة؟','متابعة'))return;
+  const{_ratio,paper,...t}=tplDraft;
+  try{await DB.put('templates',t)}catch(e){return toast('خطأ: '+e.message)}
+  const i=S.templates.findIndex(x=>x.id===t.id);i>=0?S.templates[i]=t:S.templates.push(t);
+  localStorage.setItem('lastTpl',t.id);toast('✅ تم حفظ شكل شيك '+t.bank);closeTplEditor();setv('p_tpl',t.id);renderPrintPreview();
+}
+async function delTpl(){
+  if(!await modal('حذف الشكل',`حذف شكل شيك «${esc(tplDraft.bank)}»؟`,'حذف','red'))return;
+  await DB.del('templates',tplDraft.id);S.templates=S.templates.filter(t=>t.id!==tplDraft.id);closeTplEditor();
+}
+
+/* ================= الإعدادات / نسخ احتياطي ================= */
+function renderSettings(){
+  setv('s_prov',localStorage.getItem('ai_prov')||'gemini');setv('s_key',localStorage.getItem('ai_key')||'');
+  setv('s_model',localStorage.getItem('ai_model')||'');setv('s_cur',defCur());setv('s_name',localStorage.getItem('myName')||'');
+  const fb=localStorage.getItem('fbcfg');setv('s_fb',fb?JSON.stringify(JSON.parse(fb),null,1):'');
+}
+function saveSettings(){
+  localStorage.setItem('ai_prov',val('s_prov'));localStorage.setItem('ai_key',val('s_key').trim());
+  localStorage.setItem('ai_model',val('s_model').trim());localStorage.setItem('defCur',val('s_cur'));
+  localStorage.setItem('myName',val('s_name').trim());setv('f_cur',defCur());setv('p_cur',defCur());toast('تم الحفظ');
+}
+function saveFirebase(){
+  const t=val('s_fb').trim(),a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0)return toast('الصق firebaseConfig كاملاً');
+  try{const o=new Function('return ('+t.slice(a,b+1)+')')();if(!o.projectId)throw 0;localStorage.setItem('fbcfg',JSON.stringify(o));location.reload()}
+  catch(e){toast('الإعداد غير صحيح')}
+}
+function unlinkFirebase(){localStorage.removeItem('fbcfg');location.reload()}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+function backup(){download(`cheques-backup-${today()}.json`,JSON.stringify(S),'application/json')}
+async function restore(inp){
+  const f=inp.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());
+    for(const c of['cheques','templates','issued'])for(const o of(d[c]||[]))await DB.put(c,o);
+    await loadAll();toast('✅ تم الاسترجاع');render()}catch(e){toast('ملف غير صالح')}
+}
+function exportCSV(status){
+  const rows=S.cheques.filter(c=>status==='held'?c.status!=='delivered':c.status==='delivered').sort(byDue);
+  const h=['البنك','الفرع','رقم الشيك','رقم الحساب','الساحب','المستفيد','المبلغ','العملة','الاستحقاق','تاريخ الاستلام','تاريخ التسليم للخزنة','المستلم','ملاحظات'];
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const csv=[h,...rows.map(c=>[c.bank,c.branch,c.chequeNo,c.accountNo,c.drawer,c.payee,c.amount,c.currency,c.dueDate,fmtDT(c.receivedAt),fmtDT(c.deliveredAt),c.deliveredTo,c.notes])].map(r=>r.map(q).join(',')).join('\n');
+  download(`cheques-${status}-${today()}.csv`,'﻿'+csv,'text/csv');
+}
+
+/* ================= تنبيه يومي ================= */
+function dailyAlert(){
+  const tom=addDays(today(),1),T=held().filter(c=>c.dueDate===tom);
+  if(!T.length||localStorage.getItem('alerted')===today())return;
+  localStorage.setItem('alerted',today());
+  modal('🔔 شيكات تستحق غداً',`<div>عندك <b>${T.length}</b> شيك يستحق غداً (${tom}):</div><div class="list-mini" style="margin-top:8px">`+
+    T.map(c=>`<div><span>${esc(c.bank)} · ${esc(c.drawer||'')}</span><b dir="ltr">${fmtAmt(c.amount,c.currency)}</b></div>`).join('')+'</div>','عرض').then(ok=>ok&&go('home'));
+}
+
+/* ================= تشغيل ================= */
+(async()=>{
+  $('#f_cur').innerHTML=$('#p_cur').innerHTML=$('#s_cur').innerHTML=curOpts();
+  setv('f_cur',defCur());setv('p_cur',defCur());updRecvWords();
+  if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  await DB.init();
+  $('#modeBadge').textContent=DB.mode==='fb'?'☁️ Firestore':'📱 محلي';
+  try{await loadAll()}catch(e){toast('خطأ بتحميل البيانات: '+e.message)}
+  go('home');dailyAlert();
+  let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{renderPrintPreview();renderEditorStage()},150)});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();dailyAlert()}});
+})();
+</script>
+</body>
+</html>
