@@ -51,7 +51,8 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:1
 input,select,textarea{font-family:inherit;font-size:16px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:#fff;color:var(--txt)}
 input[type=checkbox]{width:20px;height:20px;padding:0}
 textarea{resize:vertical}
-.ltr{direction:ltr;text-align:left}
+.ltr,.num{direction:ltr;text-align:left}
+table.ft input.num{width:58px;padding:5px;font-size:14px}
 .capture{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .capture label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--pri);color:#fff;border-radius:14px;padding:18px 8px;font-size:15px;cursor:pointer}
 .capture label.alt{background:var(--pri2)}.capture label span{font-size:28px}
@@ -168,11 +169,11 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
     <div class="grid2">
       <label class="f">البنك *<input id="f_bank" list="bankList" autocomplete="off"></label>
       <label class="f">الفرع<input id="f_branch"></label>
-      <label class="f">رقم الشيك<input id="f_no" inputmode="numeric" class="ltr"></label>
-      <label class="f">رقم الحساب<input id="f_acc" inputmode="numeric" class="ltr"></label>
+      <label class="f">رقم الشيك<input id="f_no" inputmode="numeric" class="ltr num"></label>
+      <label class="f">رقم الحساب<input id="f_acc" inputmode="numeric" class="ltr num"></label>
       <label class="f">الساحب (صاحب الشيك)<input id="f_drawer" list="drawerList" autocomplete="off"></label>
       <label class="f">المستفيد<input id="f_payee"></label>
-      <label class="f">المبلغ *<input id="f_amount" inputmode="decimal" class="ltr" oninput="updRecvWords()"></label>
+      <label class="f">المبلغ *<input id="f_amount" inputmode="decimal" class="ltr num" oninput="updRecvWords()"></label>
       <label class="f">العملة<select id="f_cur" onchange="updRecvWords()"></select></label>
       <label class="f">تاريخ الاستحقاق *<input id="f_due" type="date"></label>
       <label class="f">ملاحظات<input id="f_notes"></label>
@@ -228,7 +229,7 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
           <div class="grid2">
             <label class="f">ادفعوا لأمر (المستفيد)<input id="p_payee" list="payeeList" autocomplete="off" oninput="renderPrintPreview()"></label>
             <label class="f" id="p_dateLbl">التاريخ<input id="p_date" type="date" oninput="onBaseChange()"></label>
-            <label class="f" id="p_amtLbl">المبلغ<input id="p_amount" inputmode="decimal" class="ltr" oninput="onBaseChange()"></label>
+            <label class="f" id="p_amtLbl">المبلغ<input id="p_amount" inputmode="decimal" class="ltr num" oninput="onBaseChange()"></label>
             <label class="f">العملة<select id="p_cur" onchange="onBaseChange()"></select></label>
           </div>
           <div id="singleWords">
@@ -249,12 +250,12 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
             <label class="f">نص التسطير المخصص<input id="p_crossTxt" oninput="renderPrintPreview()"></label>
           </div>
           <label class="chk"><input type="checkbox" id="p_hash" checked onchange="renderPrintPreview()"> إحاطة المبلغ الرقمي بعلامة # لمنع التلاعب</label>
-          <div class="hint" id="p_nameHint" style="margin:-4px 0 10px"></div>
+          <label class="chk"><input type="checkbox" id="p_nameOn" onchange="toggleTplName(this.checked)"> <span>اطبع اسم صاحب الحساب <span class="hint" id="p_nameHint"></span></span></label>
 
           <label class="chk"><input type="checkbox" id="p_series" onchange="toggleSeries()"> <b>عدة شيكات لنفس الشخص بتواريخ متتالية</b></label>
           <div id="seriesBox" style="display:none">
             <div class="grid3">
-              <label class="f">عدد الشيكات<input id="s_n" type="number" min="2" max="120" value="5" oninput="buildSeries()"></label>
+              <label class="f">عدد الشيكات<input id="s_n" type="text" inputmode="decimal" class="num" min="2" max="120" value="5" oninput="buildSeries()"></label>
               <label class="f">كل
                 <select id="s_freq" onchange="buildSeries()">
                   <option value="1m">شهر</option><option value="2w">أسبوعين</option><option value="1w">أسبوع</option>
@@ -302,12 +303,12 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
                 <option value="90">بالطول — مدوّر يمين</option>
                 <option value="270">بالطول — مدوّر يسار</option>
               </select></label>
-            <label class="f" id="pr_cw">عرض الورق المخصص (مم)<input id="pr_pw" type="number" step="0.5" oninput="savePrinter()"></label>
-            <label class="f" id="pr_ch">طول الورق المخصص (مم)<input id="pr_ph" type="number" step="0.5" oninput="savePrinter()"></label>
+            <label class="f" id="pr_cw">عرض الورق المخصص (مم)<input id="pr_pw" type="text" inputmode="decimal" class="num" step="0.5" oninput="savePrinter()"></label>
+            <label class="f" id="pr_ch">طول الورق المخصص (مم)<input id="pr_ph" type="text" inputmode="decimal" class="num" step="0.5" oninput="savePrinter()"></label>
             <label class="f" id="pr_al">مكان الشيك بالساحبة
               <select id="pr_align" onchange="savePrinter()"><option value="center">بالمنتصف</option><option value="right">على اليمين</option><option value="left">على اليسار</option></select></label>
-            <label class="f">إزاحة أفقية (مم) ← +<input id="pr_offX" type="number" step="0.5" oninput="savePrinter()"></label>
-            <label class="f">إزاحة عمودية (مم) ↓ +<input id="pr_offY" type="number" step="0.5" oninput="savePrinter()"></label>
+            <label class="f">إزاحة أفقية (مم) ← +<input id="pr_offX" type="text" inputmode="decimal" class="num" step="0.5" oninput="savePrinter()"></label>
+            <label class="f">إزاحة عمودية (مم) ↓ +<input id="pr_offY" type="text" inputmode="decimal" class="num" step="0.5" oninput="savePrinter()"></label>
           </div>
           <div class="hint">مع PDF: افتح الملف ببرنامج الطباعة واختار نفس مقاس الورق، والطباعة بالمقاس الفعلي (100٪ / Actual size) بدون «ملاءمة للصفحة».<br>هذه الإعدادات للجهاز والطابعة وتنطبق على كل البنوك. لتصحيح بنك معيّن استخدم الإزاحة داخل «تعديل الشكل».<br>
           البداية المقترحة لساحبة الأظرف: «نفس مقاس الشيك» + «بالطول». اطبع معايرة، وإذا طلع الإطار مقلوب جرّب الاتجاه الثاني.</div>
@@ -327,15 +328,16 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
           <div class="grid2">
             <label class="f">اسم البنك *<input id="t_bank" list="bankList"></label>
             <label class="f">صورة شيك فارغ<input type="file" accept="image/*" onchange="onTplPhoto(this)"></label>
-            <label class="f">عرض الشيك الفعلي (مم) — قِسه بالمسطرة<input id="t_w" type="number" step="0.5" onchange="tplNum('w',this)"></label>
-            <label class="f">الارتفاع (يُحسب من الصورة)<input id="t_h" type="number" step="0.5" onchange="tplNum('h',this)"></label>
+            <label class="f">عرض الشيك الفعلي (مم) — قِسه بالمسطرة<input id="t_w" type="text" inputmode="decimal" class="num" step="0.5" onchange="tplNum('w',this)"></label>
+            <label class="f">الارتفاع (يُحسب من الصورة)<input id="t_h" type="text" inputmode="decimal" class="num" step="0.5" onchange="tplNum('h',this)"></label>
             <label class="f">صيغة التاريخ
               <select id="t_datefmt" onchange="tplDraft.dateFmt=this.value;renderEditorStage()">
                 <option>DD/MM/YYYY</option><option>YYYY/MM/DD</option><option>DD-MM-YYYY</option><option>DDMMYYYY</option>
               </select></label>
+            <label class="chk" style="grid-column:1/-1;margin:0"><input type="checkbox" id="t_nameOn" onchange="tplDraft.fields.name.on=this.checked;renderFieldTable();renderEditorStage()"> <b>اطبع اسم صاحب الحساب على شيكات هذا البنك</b> (ألغِها إذا الشيك ما فيه مكان للاسم)</label>
             <label class="f">الاسم المطبوع على شيكات هذا البنك<input id="t_name" oninput="tplDraft.nameText=this.value;renderEditorStage()" placeholder="اتركه فارغاً لاستخدام اسمك من الإعدادات"></label>
-            <label class="f">تصحيح أفقي لهذا البنك (مم)<input id="t_offX" type="number" step="0.5" oninput="tplDraft.offX=+this.value||0"></label>
-            <label class="f">تصحيح عمودي لهذا البنك (مم)<input id="t_offY" type="number" step="0.5" oninput="tplDraft.offY=+this.value||0"></label>
+            <label class="f">تصحيح أفقي لهذا البنك (مم)<input id="t_offX" type="text" inputmode="decimal" class="num" step="0.5" oninput="tplDraft.offX=+this.value||0"></label>
+            <label class="f">تصحيح عمودي لهذا البنك (مم)<input id="t_offY" type="text" inputmode="decimal" class="num" step="0.5" oninput="tplDraft.offY=+this.value||0"></label>
           </div>
           <div class="hint">صوّر الشيك من فوق تماماً وعلى سطح مستوٍ بدون حواف زائدة. قيس العرض والارتفاع بالمسطرة — لما تغيّرهم الحقول بتتحرك معهم بنفس النسبة. اسحب المربعات الزرقاء بإصبعك لأماكنها.<br>
           بنوك فيها الاسم مطبوع وبنوك توقيع بس: فعّل أو ألغِ حقل «اسم صاحب الحساب» من الجدول.</div>
@@ -887,12 +889,14 @@ function sharePDF(blob,name){
 }
 async function pdfOut(t,list,withBg,calib){
   const name=`${calib?'معايرة':withBg?'تجربة':'شيك'}-${t.bank}-${today()}.pdf`.replace(/[\\/:*?"<>|]/g,'');
-  if(window.jspdf){try{sharePDF(makePDF(t,list,withBg,calib),name)}catch(e){toast('خطأ بإنشاء PDF: '+e.message)}return}
-  toast('جارٍ تجهيز PDF…');
-  try{await ensureJsPDF()}catch(e){return toast('تعذّر تحميل أداة PDF — تأكد من الإنترنت')}
-  const blob=makePDF(t,list,withBg,calib);
-  // iOS بيحتاج ضغطة جديدة للمشاركة بعد التحميل
-  if(await modal('📄 الملف جاهز',`${list.length>1?list.length+' شيكات — ':''}اضغط «مشاركة» واختار برنامج الطباعة. اطبع بالمقاس الفعلي 100٪.`,'مشاركة'))sharePDF(blob,name);
+  if(!window.jspdf){toast('جارٍ تجهيز PDF…');try{await ensureJsPDF()}catch(e){return toast('تعذّر تحميل أداة PDF — تأكد من الإنترنت')}}
+  let blob;try{blob=makePDF(t,list,withBg,calib)}catch(e){return toast('خطأ بإنشاء PDF: '+e.message)}
+  const url=URL.createObjectURL(blob),L=layout(t);
+  const p=modal('📄 الملف جاهز',`<div class="meta">${list.length>1?list.length+' شيكات · ':''}مقاس الصفحة ${L.pw}×${L.ph} مم</div>
+    <div class="hint" style="margin:8px 0">«مشاركة»: اختار برنامج الطباعة مباشرة.<br>«فتح الملف»: بيفتح الـ PDF، ومنه زر المشاركة بيعرض كل البرامج.<br>اطبع بالمقاس الفعلي 100٪ وبدون «ملاءمة للصفحة».</div>
+    <button class="btn ghost" id="pdfOpen" style="width:100%">📄 فتح الملف</button>`,'📤 مشاركة');
+  $('#pdfOpen').onclick=()=>{window.open(url,'_blank')||(location.href=url)};
+  if(await p)sharePDF(blob,name);
 }
 
 /* ================= شاشة الطباعة ================= */
@@ -921,9 +925,15 @@ function singleVals(t){return valsFor(t,val('p_date'),parseAmt(val('p_amount')),
 function rowVals(t,r){return valsFor(t,r.date,r.amount,amountToWords(r.amount,val('p_cur')))}
 function renderPrintPreview(){
   const t=curTpl(),st=$('#p_stage');if(!t){st.innerHTML='';return}
-  tplImg(t);const f=t.fields.name;$('#p_nameHint').textContent=f&&f.on?(tplName(t)?`✍️ سيُطبع الاسم: ${tplName(t)}`:'⚠️ هذا البنك يطبع الاسم — اكتب اسمك في الإعدادات'):'✍️ هذا البنك: توقيع فقط (بدون طباعة الاسم)';
+  tplImg(t);const f=t.fields.name,on=!!(f&&f.on);$('#p_nameOn').checked=on;
+  $('#p_nameHint').textContent=on?(tplName(t)?`— ${tplName(t)}`:'— ⚠️ اكتب اسمك في الإعدادات'):'— هذا البنك: توقيع فقط';
   const v=isSeries()&&seriesRows[seriesSel]?rowVals(t,seriesRows[seriesSel]):singleVals(t);
   const W=st.parentElement.clientWidth||340;st.innerHTML=chequeHTML(t,v,W/t.w,true,false);
+}
+async function toggleTplName(on){
+  const t=curTpl();if(!t)return;if(!t.fields.name)t.fields.name={...FD.name.d};t.fields.name.on=on;
+  try{await DB.put('templates',t);toast(on?'سيُطبع الاسم على شيكات '+t.bank:'شيكات '+t.bank+': توقيع فقط')}catch(e){toast('خطأ: '+e.message)}
+  renderPrintPreview();
 }
 /* --- سلسلة الشيكات --- */
 function toggleSeries(){
@@ -950,7 +960,7 @@ function buildSeries(){
 function renderSeriesTable(){
   $('#seriesBody').innerHTML=seriesRows.map((r,i)=>`<tr data-i="${i}" class="${i===seriesSel?'cur':''} ${r.done?'done':''}" onclick="selRow(${i},event)">
     <td>${i+1}</td><td><input type="date" value="${r.date}" onchange="rowEdit(${i},'date',this.value)"></td>
-    <td><input inputmode="decimal" class="ltr" value="${r.amount}" onchange="rowEdit(${i},'amount',parseAmt(this.value))"></td>
+    <td><input inputmode="decimal" class="ltr num" value="${r.amount}" onchange="rowEdit(${i},'amount',parseAmt(this.value))"></td>
     <td><button class="btn sm ghost" onclick="printRow(${i});event.stopPropagation()">🖨️</button></td></tr>`).join('');
   const tot=seriesRows.reduce((s,r)=>s+r.amount,0);
   $('#seriesTot').innerHTML=seriesRows.length?`${seriesRows.length} شيك · الإجمالي <b>${fmtAmt(tot,val('p_cur'))}</b> · من ${seriesRows[0].date} إلى ${seriesRows.at(-1).date}`:'';
@@ -999,7 +1009,7 @@ function openTplEditor(isNew){
   $('#printMain').style.display='none';$('#tplEditor').style.display='block';
   $('#tplTitle').textContent=t?'🏦 تعديل شكل شيك '+t.bank:'🏦 شكل شيك لبنك جديد';$('#t_del').style.display=t?'':'none';
   setv('t_bank',tplDraft.bank);setv('t_w',tplDraft.w);setv('t_h',tplDraft.h);setv('t_datefmt',tplDraft.dateFmt||'DD/MM/YYYY');
-  setv('t_offX',tplDraft.offX);setv('t_offY',tplDraft.offY);setv('t_name',tplDraft.nameText||'');
+  $('#t_nameOn').checked=!!tplDraft.fields.name.on;setv('t_offX',tplDraft.offX);setv('t_offY',tplDraft.offY);setv('t_name',tplDraft.nameText||'');
   $('#t_name').placeholder=localStorage.getItem('myName')?'افتراضي: '+localStorage.getItem('myName'):'اكتب الاسم أو ضعه في الإعدادات';
   window.scrollTo(0,0);renderFieldTable();renderEditorStage();
 }
@@ -1029,15 +1039,15 @@ function renderFieldTable(){
   const f=tplDraft.fields;
   $('#t_fields').innerHTML=Object.keys(FD).map(k=>`<tr data-k="${k}">
     <td><label><input type="checkbox" data-p="on" ${f[k].on?'checked':''}> ${FD[k].label}</label></td>
-    <td><input type="number" step="0.5" data-p="fs" value="${f[k].fs}"></td>
-    <td><input type="number" step="0.5" data-p="w" value="${f[k].w}"></td>
-    <td><input type="number" step="0.5" data-p="x" value="${f[k].x}"></td>
-    <td><input type="number" step="0.5" data-p="y" value="${f[k].y}"></td>
-    <td>${['date','words','crossing'].includes(k)?`<input type="number" step="0.1" data-p="ex" value="${f[k].ex||0}">`:'—'}</td></tr>`).join('');
+    <td><input type="text" inputmode="decimal" class="num" step="0.5" data-p="fs" value="${f[k].fs}"></td>
+    <td><input type="text" inputmode="decimal" class="num" step="0.5" data-p="w" value="${f[k].w}"></td>
+    <td><input type="text" inputmode="decimal" class="num" step="0.5" data-p="x" value="${f[k].x}"></td>
+    <td><input type="text" inputmode="decimal" class="num" step="0.5" data-p="y" value="${f[k].y}"></td>
+    <td>${['date','words','crossing'].includes(k)?`<input type="text" inputmode="decimal" class="num" step="0.1" data-p="ex" value="${f[k].ex||0}">`:'—'}</td></tr>`).join('');
 }
 document.addEventListener('input',e=>{
   const tr=e.target.closest('#t_fields tr');if(!tr||!tplDraft)return;const p=e.target.dataset.p,k=tr.dataset.k;
-  tplDraft.fields[k][p]=p==='on'?e.target.checked:(+e.target.value||0);renderEditorStage();
+  tplDraft.fields[k][p]=p==='on'?e.target.checked:(+enDigits(e.target.value)||0);if(k==='name'&&p==='on')$('#t_nameOn').checked=e.target.checked;renderEditorStage();
 });
 document.addEventListener('pointerdown',e=>{
   const el=e.target.closest('#t_stage .fld.ed');if(!el||!tplDraft)return;e.preventDefault();
@@ -1094,6 +1104,23 @@ function exportCSV(status){
   const csv=[h,...rows.map(c=>[c.bank,c.branch,c.chequeNo,c.accountNo,c.drawer,c.payee,c.amount,c.currency,c.dueDate,fmtDT(c.receivedAt),fmtDT(c.deliveredAt),c.deliveredTo,c.notes])].map(r=>r.map(q).join(',')).join('\n');
   download(`cheques-${status}-${today()}.csv`,'﻿'+csv,'text/csv');
 }
+
+/* ================= Enter للخانة التالية + أرقام إنكليزية ================= */
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing)return;const el=e.target;
+  if(!el.matches('input,select')||el.type==='checkbox'||el.type==='file'||el.id==='lg_pass')return;
+  e.preventDefault();
+  const scope=el.closest('#login,.modal .box,#tplEditor,#printMain,.view')||document;
+  const all=[...scope.querySelectorAll('input,select,textarea')].filter(x=>x.offsetParent!==null&&!x.disabled&&x.type!=='checkbox'&&x.type!=='file'&&x.type!=='hidden');
+  const i=all.indexOf(el);
+  if(el.matches('.num,select'))el.dispatchEvent(new Event('change',{bubbles:true}));
+  if(i>=0&&i<all.length-1)all[i+1].focus();else el.blur();
+});
+document.addEventListener('input',e=>{
+  const el=e.target;if(!el.matches('.num,[inputmode=numeric],[inputmode=decimal]'))return;
+  const v=el.value,n=enDigits(v).replace(/٫/g,'.').replace(/[٬،]/g,'');
+  if(n!==v){const pos=el.selectionStart;el.value=n;try{el.setSelectionRange(pos,pos)}catch(_){}}
+},true);
 
 /* ================= تنبيه يومي ================= */
 function dailyAlert(){
