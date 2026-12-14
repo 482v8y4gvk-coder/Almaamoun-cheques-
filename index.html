@@ -69,6 +69,12 @@ table.ft input.num{width:58px;padding:5px;font-size:14px}
 .empty{text-align:center;color:var(--mut);padding:20px 8px}
 details.card summary{cursor:pointer;font-weight:700;color:var(--pri)}
 details.card[open] summary{margin-bottom:10px}
+/* مفتاح وارد/صادر */
+.seg{display:flex;background:#e2e9e8;border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;padding:10px 6px;border-radius:9px;font-family:inherit;font-size:14px;color:var(--pri);cursor:pointer}
+.seg button.on{background:#fff;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+body.out-mode .inOnly{display:none}
+.chq.out{border-inline-start:4px solid var(--acc)}
 /* سلسلة الشيكات */
 #seriesBox{background:#f7f9f8;border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px}
 table.st{width:100%;border-collapse:collapse;font-size:13px}
@@ -152,12 +158,16 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
   <div id="homeLate" class="clist"></div>
   <h2>📅 خلال الأسبوع القادم <span class="cnt" id="cWeek">0</span></h2>
   <div id="homeWeek" class="clist"></div>
-  <h2>📤 شيكات كتبتها أنا تستحق خلال 7 أيام <span class="cnt" id="cOut">0</span></h2>
-  <div class="card list-mini" id="homeOut"></div>
+  <h2>📤 شيكات صادرة (كتبتها أنا) — خلال 7 أيام <span class="cnt" id="cOut">0</span></h2>
+  <div id="homeOut" class="clist"></div>
 </section>
 
 <!-- ============ الاستلام ============ -->
 <section id="v-receive" class="view">
+  <div class="seg" id="recvSeg">
+    <button data-m="in" class="on" onclick="setRecvMode('in')">📥 شيك وارد (استلمته)</button>
+    <button data-m="out" onclick="setRecvMode('out')">📤 شيك صادر (كتبته أنا)</button>
+  </div>
   <h2 id="recvTitle">📥 استلام شيك جديد</h2>
   <div class="capture">
     <label><span>📷</span>تصوير الشيك<input type="file" accept="image/*" capture="environment" onchange="onChequePhoto(this)"></label>
@@ -171,7 +181,7 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
       <label class="f">الفرع<input id="f_branch"></label>
       <label class="f">رقم الشيك<input id="f_no" inputmode="numeric" class="ltr num"></label>
       <label class="f">رقم الحساب<input id="f_acc" inputmode="numeric" class="ltr num"></label>
-      <label class="f">الساحب (صاحب الشيك)<input id="f_drawer" list="drawerList" autocomplete="off"></label>
+      <label class="f inOnly">الساحب (صاحب الشيك)<input id="f_drawer" list="drawerList" autocomplete="off"></label>
       <label class="f">المستفيد<input id="f_payee"></label>
       <label class="f">المبلغ *<input id="f_amount" inputmode="decimal" class="ltr num" oninput="updRecvWords()"></label>
       <label class="f">العملة<select id="f_cur" onchange="updRecvWords()"></select></label>
@@ -197,6 +207,22 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
   <div class="totals" id="wTotals"></div>
   <div id="walletList" class="clist"></div>
   <div class="actions"><button class="btn ghost sm" onclick="exportCSV('held')">⬇️ تصدير Excel (CSV)</button></div>
+</section>
+
+<!-- ============ الصادرة ============ -->
+<section id="v-outgoing" class="view">
+  <h2>📤 الشيكات الصادرة <span class="cnt" id="cOutAll">0</span></h2>
+  <div class="toolbar">
+    <input id="oSearch" placeholder="🔍 بحث: مستفيد، بنك، رقم…" oninput="renderOutgoing()">
+    <select id="oFilter" onchange="renderOutgoing()"><option value="pending">لم تُصرف بعد</option><option value="cleared">تم صرفها</option><option value="all">الكل</option></select>
+  </div>
+  <div class="totals" id="oTotals"></div>
+  <div id="outList" class="clist"></div>
+  <div class="actions">
+    <button class="btn sm" onclick="newOutgoing()">＋ تسجيل شيك صادر</button>
+    <button class="btn ghost sm" onclick="exportOutCSV()">⬇️ تصدير Excel (CSV)</button>
+  </div>
+  <div class="hint" style="margin-top:8px">الشيكات اللي بتطبعها من البرنامج بتنضاف هون لحالها. والشيكات اللي بتكتبها بإيدك سجّلها بالتصوير من «تسجيل» ← «شيك صادر».</div>
 </section>
 
 <!-- ============ الأرشيف ============ -->
@@ -409,8 +435,9 @@ table.ft input[type=number]{width:58px;padding:5px;font-size:14px}
 
 <nav class="tabs">
   <button data-v="home" onclick="go('home')"><i>🏠</i>الرئيسية<span class="dot" id="dotHome"></span></button>
-  <button data-v="receive" onclick="go('receive')"><i>📥</i>استلام</button>
+  <button data-v="receive" onclick="go('receive')"><i>📥</i>تسجيل</button>
   <button data-v="wallet" onclick="go('wallet')"><i>💼</i>المحفظة</button>
+  <button data-v="outgoing" onclick="go('outgoing')"><i>📤</i>الصادرة<span class="dot" id="dotOut"></span></button>
   <button data-v="archive" onclick="go('archive')"><i>🗄️</i>الأرشيف</button>
   <button data-v="print" onclick="go('print')"><i>🖨️</i>طباعة</button>
 </nav>
@@ -568,7 +595,7 @@ function go(v){
 }
 function render(){
   renderBadges();fillLists();
-  ({home:renderHome,wallet:renderWallet,archive:renderArchive,print:renderPrint,settings:renderSettings}[curView]||(()=>{}))();
+  ({home:renderHome,outgoing:renderOutgoing,wallet:renderWallet,archive:renderArchive,print:renderPrint,settings:renderSettings}[curView]||(()=>{}))();
 }
 function fillLists(){
   const opt=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'ar')).map(x=>`<option value="${esc(x)}">`).join('');
@@ -603,8 +630,9 @@ function totalsHTML(arr,key='amount',curKey='currency'){const t={};arr.forEach(c
   return Object.entries(t).map(([k,v])=>`<b>${fmtAmt(v,k)}</b>`).join(' · ')}
 
 function renderBadges(){
-  const tom=addDays(today(),1),n=held().filter(c=>c.dueDate<=tom).length;
+  const tom=addDays(today(),1),no=pendingOut().filter(r=>r.date&&r.date<=tom).length,n=held().filter(c=>c.dueDate<=tom).length+no;
   const d=$('#dotHome');d.textContent=n;d.style.display=n?'flex':'none';
+  const o=$('#dotOut');o.textContent=no;o.style.display=no?'flex':'none';
   try{if(navigator.setAppBadge)n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}
 }
 function renderHome(){
@@ -618,10 +646,11 @@ function renderHome(){
      +listOr(T,'لا يوجد شيكات تستحق غداً 👌');
   $('#homeLate').innerHTML=(L.length?`<div class="alert red">⚠️ شيكات مستحقة ولم تُسلّم للخزنة بعد.</div>`:'')+listOr(L,'لا يوجد');
   $('#homeWeek').innerHTML=listOr(W,'لا يوجد');
-  const O=S.issued.filter(r=>r.date>=t&&r.date<=addDays(t,7)).sort((a,b)=>a.date.localeCompare(b.date));
+  const O=pendingOut().filter(r=>r.date<=addDays(t,7)).sort(byDate),OT=O.filter(r=>r.date===tom),OL=O.filter(r=>r.date<=t);
   $('#cOut').textContent=O.length;
-  $('#homeOut').innerHTML=O.length?O.map(r=>`<div><span>${esc(r.date)} · ${esc(r.bank)} · ${esc(r.payee||'—')}</span><b dir="ltr">${fmtAmt(r.amount,r.currency)}</b></div>`).join('')
-    +`<div><span>الإجمالي — تأكد إن الرصيد يكفي</span>${totalsHTML(O)}</div>`:'<div class="empty" style="display:block">لا يوجد</div>';
+  $('#homeOut').innerHTML=(OT.length?`<div class="alert">💰 عندك <b>${OT.length}</b> شيك صادر يستحق غداً بإجمالي ${totalsHTML(OT)} — تأكد إن الرصيد يكفي.</div>`:'')
+    +(OL.length?`<div class="alert red">⚠️ ${OL.length} شيك صادر استحق — أكّد إذا انصرف.</div>`:'')
+    +(O.length?O.map(outCard).join(''):'<div class="empty">لا يوجد</div>');
 }
 function renderWallet(){
   const q=val('wSearch').trim().toLowerCase(),s=val('wSort');
@@ -637,6 +666,68 @@ function renderArchive(){
   a.sort((x,y)=>(y.deliveredAt||'').localeCompare(x.deliveredAt||''));
   $('#cArch').textContent=a.length;$('#aTotals').innerHTML=a.length?'الإجمالي: '+totalsHTML(a):'';
   $('#archList').innerHTML=listOr(a,'لا يوجد شيكات مسلّمة');
+}
+
+/* ================= الشيكات الصادرة ================= */
+const pendingOut=()=>S.issued.filter(r=>r.status!=='cleared');
+const byDate=(a,b)=>(a.date||'').localeCompare(b.date||'');
+const SRC={print:'🖨️ مطبوع من البرنامج',photo:'📷 مسجّل بالتصوير',manual:'✍️ مسجّل يدوياً'};
+function outCard(r){
+  const done=r.status==='cleared',badge=done||!r.date?'':dueBadge({dueDate:r.date});
+  return`<div class="card chq out">
+    <div class="row1"><b>📤 ${esc(r.payee||'—')}</b><span class="amt">${fmtAmt(r.amount,r.currency)}</span></div>
+    <div class="meta">🏦 ${esc(r.bank||'—')}${r.chequeNo?' · رقم '+esc(r.chequeNo):''}</div>
+    <div class="meta">الاستحقاق: <b>${esc(r.date||'—')}</b> ${badge}</div>
+    <div class="meta">${SRC[r.source||'print']}${r.notes?' · 📝 '+esc(r.notes):''}</div>
+    ${done?`<div class="meta ok">✅ انصرف: ${esc(r.clearedAt||'')}</div>`:''}
+    <div class="actions">
+      ${done?`<button class="btn sm ghost" onclick="undoCleared('${r.id}')">↩️ إلغاء الصرف</button>`
+            :`<button class="btn sm grn" onclick="markCleared('${r.id}')">✅ انصرف</button>
+              <button class="btn sm ghost" onclick="editOutgoing('${r.id}')">✏️ تعديل</button>`}
+      <button class="btn sm ghost" style="color:var(--red)" onclick="delIssued('${r.id}')">🗑️</button>
+    </div></div>`;
+}
+function renderOutgoing(){
+  const q=val('oSearch').trim().toLowerCase(),f=val('oFilter');
+  let a=S.issued.filter(r=>f==='all'||(f==='cleared'?r.status==='cleared':r.status!=='cleared'))
+    .filter(r=>!q||[r.payee,r.bank,r.chequeNo,r.notes,r.amount].join(' ').toLowerCase().includes(q));
+  a.sort(f==='cleared'?(x,y)=>(y.clearedAt||'').localeCompare(x.clearedAt||''):byDate);
+  $('#cOutAll').textContent=a.length;$('#oTotals').innerHTML=a.length?'الإجمالي: '+totalsHTML(a):'';
+  $('#outList').innerHTML=a.length?a.map(outCard).join(''):'<div class="empty">لا يوجد</div>';
+}
+function newOutgoing(){go('receive');resetRecv();setRecvMode('out')}
+function editOutgoing(id){
+  const r=S.issued.find(x=>x.id===id);if(!r)return;go('receive');resetRecv();editingOutId=id;setRecvMode('out');
+  setv('f_bank',r.bank);setv('f_no',r.chequeNo);setv('f_acc',r.accountNo);setv('f_payee',r.payee);setv('f_amount',r.amount);
+  setv('f_cur',CUR[r.currency]?r.currency:defCur());setv('f_due',r.date);setv('f_notes',r.notes);updRecvWords();
+}
+async function saveOutgoing(){
+  const d={bank:val('f_bank').trim(),chequeNo:enDigits(val('f_no')).trim(),accountNo:enDigits(val('f_acc')).trim(),payee:val('f_payee').trim(),
+    amount:parseAmt(val('f_amount')),currency:val('f_cur'),date:val('f_due'),notes:val('f_notes').trim()};
+  if(!d.amount||!d.date)return toast('المبلغ وتاريخ الاستحقاق مطلوبين');
+  let r;
+  if(editingOutId){r=S.issued.find(x=>x.id===editingOutId);Object.assign(r,d)}
+  else{r={id:uid(),at:new Date().toISOString(),...d,seriesId:'',source:photoUsed?'photo':'manual',status:'pending'};S.issued.push(r)}
+  const b=$('#saveBtn');b.disabled=true;
+  try{await DB.put('issued',r);toast('✅ تم حفظ الشيك الصادر');resetRecv();go('outgoing')}
+  catch(e){toast('خطأ في الحفظ: '+e.message)}finally{b.disabled=false}
+}
+async function markCleared(id){
+  const r=S.issued.find(x=>x.id===id);if(!r)return;
+  if(!await modal('تأكيد صرف الشيك',`<div class="meta">${esc(r.payee||'')} — <b>${fmtAmt(r.amount,r.currency)}</b></div>
+    <label class="f" style="margin-top:10px">تاريخ الصرف<input id="clrAt" type="date" value="${today()}"></label>`,'✅ انصرف','grn'))return;
+  Object.assign(r,{status:'cleared',clearedAt:$('#clrAt').value||today()});
+  try{await DB.put('issued',r);toast('✅ تم')}catch(e){toast('خطأ: '+e.message)}render();
+}
+async function undoCleared(id){
+  const r=S.issued.find(x=>x.id===id);if(!r)return;
+  Object.assign(r,{status:'pending',clearedAt:''});try{await DB.put('issued',r)}catch(e){toast('خطأ: '+e.message)}render();
+}
+function exportOutCSV(){
+  const rows=[...S.issued].sort(byDate),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const h=['المستفيد','البنك','رقم الشيك','المبلغ','العملة','الاستحقاق','الحالة','تاريخ الصرف','المصدر','ملاحظات'];
+  const csv=[h,...rows.map(r=>[r.payee,r.bank,r.chequeNo,r.amount,r.currency,r.date,r.status==='cleared'?'انصرف':'لم يُصرف',r.clearedAt,(SRC[r.source||'print']||'').slice(3),r.notes])].map(x=>x.map(q).join(',')).join('\n');
+  download(`outgoing-cheques-${today()}.csv`,'\ufeff'+csv,'text/csv');
 }
 
 /* ================= التسليم للخزنة ================= */
@@ -674,18 +765,27 @@ async function delCheque(id){
 /* ================= الاستلام + قراءة الصورة ================= */
 let editingId=null;
 function updRecvWords(){$('#f_words').textContent=amountToWords(parseAmt(val('f_amount')),val('f_cur'))||'—'}
+let recvMode='in',editingOutId=null,photoUsed=false;
+function setRecvMode(m){
+  recvMode=m;document.body.classList.toggle('out-mode',m==='out');
+  document.querySelectorAll('#recvSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  const ed=m==='out'?editingOutId:editingId;
+  $('#recvTitle').textContent=m==='out'?(ed?'✏️ تعديل شيك صادر':'📤 تسجيل شيك صادر (كتبته أنا)'):(ed?'✏️ تعديل شيك':'📥 استلام شيك جديد');
+  $('#saveBtn').textContent=ed?'💾 حفظ التعديل':(m==='out'?'💾 حفظ الشيك الصادر':'💾 حفظ الشيك');
+}
 function resetRecv(){
+  editingOutId=null;photoUsed=false;
   editingId=null;['f_bank','f_branch','f_no','f_acc','f_drawer','f_payee','f_amount','f_due','f_notes'].forEach(i=>setv(i,''));
-  setv('f_cur',defCur());$('#preview').style.display='none';$('#recvTitle').textContent='📥 استلام شيك جديد';
-  $('#saveBtn').textContent='💾 حفظ الشيك';updRecvWords();
+  setv('f_cur',defCur());$('#preview').style.display='none';setRecvMode(recvMode);updRecvWords();
 }
 function editCheque(id){
-  const c=S.cheques.find(x=>x.id===id);if(!c)return;go('receive');editingId=id;
+  const c=S.cheques.find(x=>x.id===id);if(!c)return;go('receive');resetRecv();setRecvMode('in');editingId=id;
   setv('f_bank',c.bank);setv('f_branch',c.branch);setv('f_no',c.chequeNo);setv('f_acc',c.accountNo);setv('f_drawer',c.drawer);
   setv('f_payee',c.payee);setv('f_amount',c.amount);setv('f_cur',CUR[c.currency]?c.currency:defCur());setv('f_due',c.dueDate);setv('f_notes',c.notes);
-  $('#recvTitle').textContent='✏️ تعديل شيك';$('#saveBtn').textContent='💾 حفظ التعديل';updRecvWords();
+  setRecvMode('in');updRecvWords();
 }
 async function saveCheque(){
+  if(recvMode==='out')return saveOutgoing();
   const c={bank:val('f_bank').trim(),branch:val('f_branch').trim(),chequeNo:enDigits(val('f_no')).trim(),accountNo:enDigits(val('f_acc')).trim(),
     drawer:val('f_drawer').trim(),payee:val('f_payee').trim(),amount:parseAmt(val('f_amount')),currency:val('f_cur'),
     dueDate:val('f_due'),notes:val('f_notes').trim()};
@@ -743,7 +843,7 @@ async function onChequePhoto(inp){
   const f=inp.files[0];inp.value='';if(!f)return;
   const st=$('#ocrStatus');st.classList.add('on');
   try{
-    const img=await resizeImage(f,1600,.85);const pv=$('#preview');pv.src=img.dataUrl;pv.style.display='block';
+    photoUsed=true;const img=await resizeImage(f,1600,.85);const pv=$('#preview');pv.src=img.dataUrl;pv.style.display='block';
     const d=await aiRead(img.dataUrl.split(',')[1]);
     const put=(id,v)=>{if(v!==null&&v!==undefined&&v!=='')setv(id,enDigits(v))};
     put('f_bank',d.bank);put('f_branch',d.branch);put('f_no',d.chequeNo);put('f_acc',d.accountNo);put('f_drawer',d.drawer);put('f_payee',d.payee);
@@ -968,7 +1068,7 @@ function renderSeriesTable(){
 function selRow(i,e){if(e&&e.target.tagName==='INPUT')return;seriesSel=i;document.querySelectorAll('#seriesBody tr').forEach(tr=>tr.classList.toggle('cur',+tr.dataset.i===i));renderPrintPreview()}
 function rowEdit(i,k,v){seriesRows[i][k]=v;seriesSel=i;renderSeriesTable();renderPrintPreview()}
 function logIssued(t,date,amount,seriesId){
-  const rec={id:uid(),at:new Date().toISOString(),bank:t.bank,payee:val('p_payee').trim(),amount,currency:val('p_cur'),date,seriesId:seriesId||''};
+  const rec={id:uid(),at:new Date().toISOString(),bank:t.bank,payee:val('p_payee').trim(),amount,currency:val('p_cur'),date,seriesId:seriesId||'',source:'print',status:'pending',chequeNo:'',notes:''};
   S.issued.push(rec);DB.put('issued',rec).catch(()=>{});
 }
 function printRow(i){
@@ -997,10 +1097,10 @@ function renderIssued(){
     :'<div class="empty" style="display:block">لم تُطبع شيكات بعد</div>';
 }
 async function delIssued(id){
-  if(!await modal('حذف من السجل','حذف هذا الشيك من سجل المطبوعات؟ (مثلاً إذا الطباعة فشلت)','حذف','red'))return;
-  const old=S.issued;S.issued=S.issued.filter(r=>r.id!==id);renderIssued();fillLists();
+  if(!await modal('حذف الشيك الصادر','حذف هذا الشيك من سجل الشيكات الصادرة؟ (مثلاً إذا الطباعة فشلت)','حذف','red'))return;
+  const old=S.issued;S.issued=S.issued.filter(r=>r.id!==id);render();if(curView==='print')renderIssued();
   try{await DB.del('issued',id);toast('تم الحذف من السجل')}
-  catch(e){S.issued=old;renderIssued();fillLists();toast('ما انحذف: '+(e.code||e.message))}
+  catch(e){S.issued=old;render();toast('ما انحذف: '+(e.code||e.message))}
 }
 
 /* --- محرر الشكل --- */
@@ -1126,11 +1226,14 @@ document.addEventListener('input',e=>{
 
 /* ================= تنبيه يومي ================= */
 function dailyAlert(){
-  const tom=addDays(today(),1),T=held().filter(c=>c.dueDate===tom);
-  if(!T.length||localStorage.getItem('alerted')===today())return;
+  const tom=addDays(today(),1),T=held().filter(c=>c.dueDate===tom),O=pendingOut().filter(r=>r.date===tom);
+  if((!T.length&&!O.length)||localStorage.getItem('alerted')===today())return;
   localStorage.setItem('alerted',today());
-  modal('🔔 شيكات تستحق غداً',`<div>عندك <b>${T.length}</b> شيك يستحق غداً (${tom}):</div><div class="list-mini" style="margin-top:8px">`+
-    T.map(c=>`<div><span>${esc(c.bank)} · ${esc(c.drawer||'')}</span><b dir="ltr">${fmtAmt(c.amount,c.currency)}</b></div>`).join('')+'</div>','عرض').then(ok=>ok&&go('home'));
+  const row=(a,b,c)=>`<div><span>${esc(a)} · ${esc(b||'')}</span><b dir="ltr">${c}</b></div>`;
+  modal('🔔 تستحق غداً ('+tom+')',
+    (T.length?`<div><b>📥 ${T.length} شيك وارد</b> — جهّزهم للصرف:</div><div class="list-mini" style="margin:6px 0 12px">`+T.map(c=>row(c.bank,c.drawer,fmtAmt(c.amount,c.currency))).join('')+'</div>':'')+
+    (O.length?`<div><b>📤 ${O.length} شيك صادر</b> — تأكد إن الرصيد يكفي (${totalsHTML(O)}):</div><div class="list-mini" style="margin-top:6px">`+O.map(r=>row(r.payee,r.bank,fmtAmt(r.amount,r.currency))).join('')+'</div>':''),
+    'عرض').then(ok=>ok&&go('home'));
 }
 
 /* ================= تشغيل ================= */
